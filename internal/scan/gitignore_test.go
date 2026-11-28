@@ -195,6 +195,15 @@ func TestLinkedWorktreeMatchesGit(t *testing.T) {
 			git(t, repo, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "--allow-empty", "-m", "first")
 			linked := filepath.Join(filepath.Dir(repo), "linked")
 			git(t, repo, "-c", "worktree.useRelativePaths="+relative, "worktree", "add", "-q", linked)
+			// Git before 2.48 ignores worktree.useRelativePaths and writes an
+			// absolute gitdir, which the other subtest already covers.
+			gitFile, err := os.ReadFile(filepath.Join(linked, ".git"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if gitDir, _ := strings.CutPrefix(strings.TrimSpace(string(gitFile)), "gitdir:"); relative == "true" && filepath.IsAbs(strings.TrimSpace(gitDir)) {
+				t.Skip("this Git writes a worktree's gitdir as an absolute path")
+			}
 			writeFiles(t, linked, excludedFiles)
 
 			for _, dir := range []string{linked, filepath.Join(linked, "sub")} {
