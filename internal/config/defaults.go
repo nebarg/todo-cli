@@ -41,10 +41,10 @@ func Defaults() string {
 		fmt.Fprintf(&b, "\n# %s\n%s = %s\n", r.About(), r, formatPair(defaults.Colors[r]))
 	}
 	b.WriteString(iconsHeader)
-	fmt.Fprintf(&b, "%s = %s\n", iconsKey, defaultIconSet)
+	fmt.Fprintf(&b, "%s = %s\n", iconsKey, ui.DefaultIconSet)
 	b.WriteString(iconOverridesHeader)
-	for _, key := range iconKeys {
-		fmt.Fprintf(&b, "\n# %s\n# %s = %s\n", key.about, key.name, *key.field(&defaults.Icons))
+	for i := range ui.IconCount {
+		fmt.Fprintf(&b, "\n# %s\n# %s = %s\n", i.About(), i, defaults.Icons[i])
 	}
 	return b.String()
 }

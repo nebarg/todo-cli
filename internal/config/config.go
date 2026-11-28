@@ -51,24 +51,20 @@ func Load(path string) (ui.Appearance, error) {
 	return parse(path, string(data))
 }
 
-// iconSetting is an icon key's value, kept until the icon set is known so
-// the two can be given in either order.
-type iconSetting struct {
-	key   iconKey
-	value string
-}
-
 // settings are what a config file has set so far.
 type settings struct {
 	colors  ui.Palette
 	iconSet string
-	icons   []iconSetting // the icons set, each at most once
+	// icons are the icon keys' values, "" for an icon left to its set. They
+	// are kept until the set is known, so the two can be given in either
+	// order.
+	icons ui.Icons
 }
 
 // parse reads the config file called name, whose contents are data.
 func parse(name, data string) (ui.Appearance, error) {
 	defaults := ui.DefaultAppearance()
-	s := settings{colors: defaults.Colors, iconSet: defaultIconSet}
+	s := settings{colors: defaults.Colors, iconSet: ui.DefaultIconSet}
 	var errs []error
 	for i, line := range strings.Split(strings.TrimPrefix(data, "\uFEFF"), "\n") {
 		if err := s.apply(line, defaults.Colors); err != nil {
@@ -78,9 +74,11 @@ func parse(name, data string) (ui.Appearance, error) {
 	if err := errors.Join(errs...); err != nil {
 		return ui.Appearance{}, err
 	}
-	icons, _ := findIconSet(s.iconSet)
-	for _, icon := range s.icons {
-		*icon.key.field(&icons) = icon.value
+	icons, _ := ui.IconSet(s.iconSet)
+	for i, icon := range s.icons {
+		if icon != "" {
+			icons[i] = icon
+		}
 	}
 	return ui.Appearance{Colors: s.colors, Icons: icons}, nil
 }
@@ -105,20 +103,18 @@ func (s *settings) apply(line string, defaults ui.Palette) error {
 		s.colors[r] = pair
 		return nil
 	}
-	if i := slices.IndexFunc(iconKeys, func(k iconKey) bool { return k.name == name }); i >= 0 {
-		s.icons = slices.DeleteFunc(s.icons, func(icon iconSetting) bool { return icon.key.name == name })
-		if value == "" {
-			return nil
+	if i, ok := iconNamed(name); ok {
+		if value != "" {
+			if err := checkIcon(value); err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
 		}
-		if err := checkIcon(value); err != nil {
-			return fmt.Errorf("%s: %w", name, err)
-		}
-		s.icons = append(s.icons, iconSetting{key: iconKeys[i], value: value})
+		s.icons[i] = value
 		return nil
 	}
 	if name == iconsKey {
-		value = cmp.Or(value, defaultIconSet)
-		if _, ok := findIconSet(value); !ok {
+		value = cmp.Or(value, ui.DefaultIconSet)
+		if _, ok := ui.IconSet(value); !ok {
 			return fmt.Errorf("icons: %q isn't an icon set: want nerd, unicode or ascii", value)
 		}
 		s.iconSet = value

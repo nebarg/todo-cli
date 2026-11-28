@@ -131,11 +131,11 @@ func priorityStyle(theme ui.Theme, p store.Priority) lipgloss.Style {
 
 // priorityMark marks an open task with a priority, whose colour then tells
 // the levels apart, or without one.
-func priorityMark(icons ui.Icons, p store.Priority) string {
+func priorityMark(theme ui.Theme, p store.Priority) string {
 	if p == store.PriorityNone {
-		return icons.NoPriority
+		return theme.Icon(ui.IconNoPriority)
 	}
-	return icons.Priority
+	return theme.Icon(ui.IconPriority)
 }
 
 // view draws tasks in the view's order, marking those of a branch missing
@@ -172,19 +172,19 @@ func (v *allTasksView) view(theme ui.Theme, tasks []store.Task, missing func(bra
 		}
 		gone := missing(t.Branch)
 		if t.Branch != "" {
-			scope = branchLabel(theme.Icons, t.Branch)
+			scope = branchLabel(theme, t.Branch)
 		}
 		if gone {
-			scope = theme.Icons.Warning + " " + t.Branch
+			scope = theme.Icon(ui.IconWarning) + " " + t.Branch
 		}
-		mark, markStyle := priorityMark(theme.Icons, t.Priority)+" ", theme.MutedStyle
+		mark, markStyle := priorityMark(theme, t.Priority)+" ", theme.MutedStyle
 		if t.Priority != store.PriorityNone {
 			markStyle = priorityStyle(theme, t.Priority)
 		}
 		taskStyle := theme.Fg(ui.RoleStrong)
 		switch {
 		case t.Done:
-			mark, markStyle, taskStyle = theme.Icons.Done+" ", theme.MutedStyle, theme.MutedStyle
+			mark, markStyle, taskStyle = theme.Icon(ui.IconDone)+" ", theme.MutedStyle, theme.MutedStyle
 		case parentDone[i]:
 			markStyle, taskStyle = theme.MutedStyle, theme.MutedStyle
 		}

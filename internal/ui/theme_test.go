@@ -31,7 +31,7 @@ func distinctAppearance() Appearance {
 			Dark:  color.RGBA{G: uint8(r + 1), A: 0xff},
 		}
 	}
-	a.Icons = Icons{Git: "g", Branch: "b", Done: "d", Priority: "p", NoPriority: "n", Group: "r", Details: "e", Warning: "w", NoLevel: "l"}
+	a.Icons = Icons{IconGit: "g", IconBranch: "b", IconDone: "d", IconPriority: "p", IconNoPriority: "n", IconGroup: "r", IconDetails: "e", IconWarning: "w", IconNoLevel: "l"}
 	return a
 }
 
@@ -70,8 +70,8 @@ func TestThemeBuildsItsStylesAndIconsFromTheAppearance(t *testing.T) {
 			t.Errorf("%s = %v, want %v", c.name, c.got, c.want)
 		}
 	}
-	if theme.Icons != a.Icons {
-		t.Errorf("icons = %+v, want %+v", theme.Icons, a.Icons)
+	if theme.icons != a.Icons {
+		t.Errorf("icons = %q, want %q", theme.icons, a.Icons)
 	}
 }
 

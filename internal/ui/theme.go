@@ -11,13 +11,12 @@ import (
 )
 
 // Theme is an Appearance made for the terminal it is drawn on: a colour for
-// each role, and the styles built from them. Each model keeps its own, and
-// draws with it.
+// each role, a glyph for each icon, and the styles built from them. Each
+// model keeps its own, and draws with it.
 type Theme struct {
 	colors  [RoleCount]color.Color
+	icons   Icons
 	noColor bool // the terminal draws no colour, so Selected uses reverse video
-
-	Icons Icons
 
 	// Styles for the text the views share.
 	TitleStyle        lipgloss.Style
@@ -30,33 +29,6 @@ type Theme struct {
 	KeyStyle          lipgloss.Style
 }
 
-// Icons are the glyphs that mark rows and names. Each is one cell wide, so
-// marks that share a column line up.
-type Icons struct {
-	Git        string // before the repository's branch in the header
-	Branch     string // before a branch name
-	Done       string // a done task
-	Priority   string // an open task with a priority, in its priority's colour
-	NoPriority string // an open task without a priority
-	Group      string // a category, branch or heading that holds tasks
-	Details    string // after a task that has details; unlike "…", it isn't a cut-off title
-	Warning    string // a branch Git doesn't have
-	NoLevel    string // a TODO comment without a todo-system level
-}
-
-// nerdIcons need a Nerd Font for the Git and branch icons.
-var nerdIcons = Icons{
-	Git:        "\ue702", // the Git logo
-	Branch:     "\uf418", // the Octicons branch
-	Done:       "✓",
-	Priority:   "●",
-	NoPriority: "○",
-	Group:      "▸",
-	Details:    "›",
-	Warning:    "⚠",
-	NoLevel:    "·",
-}
-
 // Appearance is how the dashboard and the file scanner look on either
 // terminal background: the colours and the icons.
 type Appearance struct {
@@ -66,13 +38,14 @@ type Appearance struct {
 
 // DefaultAppearance is the look without any choices of the user's.
 func DefaultAppearance() Appearance {
-	return Appearance{Colors: defaultPalette(), Icons: nerdIcons}
+	icons, _ := IconSet(DefaultIconSet) // which is always there
+	return Appearance{Colors: defaultPalette(), Icons: icons}
 }
 
 // Theme is a's theme for the terminal it is drawn on.
 func (a Appearance) Theme(term Terminal) Theme {
 	pick := lipgloss.LightDark(!term.Light)
-	t := Theme{Icons: a.Icons, noColor: term.NoColor}
+	t := Theme{icons: a.Icons, noColor: term.NoColor}
 	for r, pair := range a.Colors {
 		t.colors[r] = pick(pair.Light, pair.Dark)
 	}
@@ -89,6 +62,9 @@ func (a Appearance) Theme(term Terminal) Theme {
 
 // Color is the colour t draws r in.
 func (t Theme) Color(r Role) color.Color { return t.colors[r] }
+
+// Icon is the glyph t draws i with.
+func (t Theme) Icon(i Icon) string { return t.icons[i] }
 
 // Fg is a style that draws text in r's colour.
 func (t Theme) Fg(r Role) lipgloss.Style { return lipgloss.NewStyle().Foreground(t.colors[r]) }

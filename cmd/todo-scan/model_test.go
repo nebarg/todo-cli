@@ -196,7 +196,7 @@ func TestTheBrowserDrawsTheSelectionWithoutColor(t *testing.T) {
 func TestAppearanceOutlastsABackgroundChange(t *testing.T) {
 	appearance := ui.DefaultAppearance()
 	appearance.Colors[ui.RoleBar] = ui.ColorPair{Light: lipgloss.Color("#010203"), Dark: lipgloss.Color("#040506")}
-	appearance.Icons.Group = "»"
+	appearance.Icons[ui.IconGroup] = "»"
 	m := newModel(t.TempDir(), scan.Exclude{}, nil, appearance)
 	for _, c := range []struct {
 		background color.Color
@@ -205,8 +205,8 @@ func TestAppearanceOutlastsABackgroundChange(t *testing.T) {
 		if c.background != nil {
 			m.Update(tea.BackgroundColorMsg{Color: c.background})
 		}
-		if m.theme.Color(ui.RoleBar) != c.want || m.theme.Icons != appearance.Icons {
-			t.Errorf("on %v, the theme = %v %+v, want %v %+v", c.background, m.theme.Color(ui.RoleBar), m.theme.Icons, c.want, appearance.Icons)
+		if m.theme.Color(ui.RoleBar) != c.want || m.theme.Icon(ui.IconGroup) != "»" {
+			t.Errorf("on %v, the theme = %v %q, want %v »", c.background, m.theme.Color(ui.RoleBar), m.theme.Icon(ui.IconGroup), c.want)
 		}
 	}
 }

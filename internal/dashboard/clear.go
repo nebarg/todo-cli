@@ -39,7 +39,7 @@ func (m *model) clearScope() ([]store.Task, string) {
 		if m.branch.open == (group{}) {
 			return m.tasks.branches, "Branches"
 		}
-		return rowTasks(m.rows(branchPane)), branchLabel(m.theme.Icons, m.branch.open.name)
+		return rowTasks(m.rows(branchPane)), branchLabel(m.theme, m.branch.open.name)
 	}
 	return nil, ""
 }

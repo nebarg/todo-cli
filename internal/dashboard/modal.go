@@ -495,9 +495,9 @@ func (f *taskModal) branchSuggestions(theme ui.Theme, width int) []string {
 		start := max(0, f.branchCursor-rows+1)
 		for i := start; i < len(choices) && len(lines) < rows; i++ {
 			known := slices.Contains(f.branches, choices[i])
-			mark, label := "  ", branchLabel(theme.Icons, choices[i])
+			mark, label := "  ", branchLabel(theme, choices[i])
 			if !known {
-				label = theme.Icons.Warning + " " + choices[i] + " not in Git"
+				label = theme.Icon(ui.IconWarning) + " " + choices[i] + " not in Git"
 			}
 			style := theme.MutedStyle
 			if i == f.branchCursor {
@@ -595,7 +595,7 @@ func (f *taskModal) contentLines(theme ui.Theme, width, height int) []string {
 	}
 	gap := func() { lines = append(lines, "") }
 
-	add(false, theme.Breadcrumb(f.breadcrumb(theme.Icons), "", innerWidth))
+	add(false, theme.Breadcrumb(f.breadcrumb(theme), "", innerWidth))
 	if !compact {
 		gap()
 	}
@@ -627,26 +627,26 @@ func (f *taskModal) contentLines(theme ui.Theme, width, height int) []string {
 // breadcrumb names what the form adds or edits, and where: a subtask's form
 // puts it under "Task", as the task's details page does, rather than the
 // task's text, which may not fit.
-func (f *taskModal) breadcrumb(icons ui.Icons) []string {
+func (f *taskModal) breadcrumb(theme ui.Theme) []string {
 	switch f.mode {
 	case modalAddGeneral:
 		return []string{"General", "New task"}
 	case modalAddBranch:
 		return []string{"Branches", "New task"}
 	case modalAddSubtask:
-		return append(sectionCrumbs(icons, f.parent.Section), "Task", "New subtask")
+		return append(sectionCrumbs(theme, f.parent.Section), "Task", "New subtask")
 	}
 	if f.subtaskForm() {
-		return append(sectionCrumbs(icons, f.selected.Section), "Task", "Edit subtask")
+		return append(sectionCrumbs(theme, f.selected.Section), "Task", "Edit subtask")
 	}
-	return append(sectionCrumbs(icons, f.selected.Section), "Edit task")
+	return append(sectionCrumbs(theme, f.selected.Section), "Edit task")
 }
 
 // sectionCrumbs names a section as the dashboard's breadcrumbs do.
-func sectionCrumbs(icons ui.Icons, s store.Section) []string {
+func sectionCrumbs(theme ui.Theme, s store.Section) []string {
 	switch {
 	case s.Branch != "":
-		return []string{"Branches", branchLabel(icons, s.Branch)}
+		return []string{"Branches", branchLabel(theme, s.Branch)}
 	case s.Category != "":
 		return []string{"General", "@" + s.Category}
 	}

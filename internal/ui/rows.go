@@ -47,7 +47,7 @@ func (g GroupRow) Render(theme Theme, width int, selected bool) string {
 func (t Theme) LevelMark(l string) (string, lipgloss.Style) {
 	switch {
 	case l == "":
-		return t.Icons.NoLevel, t.MutedStyle
+		return t.Icon(IconNoLevel), t.MutedStyle
 	case level.Zeros(l):
 		return LevelLabel(l), t.Fg(RolePriorityHigh)
 	}

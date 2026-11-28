@@ -179,8 +179,9 @@ func TestLongZeroLevelsAreShortened(t *testing.T) {
 }
 
 func TestListDrawsTheThemesIcons(t *testing.T) {
-	theme := ui.DefaultAppearance().Theme(ui.Terminal{})
-	theme.Icons.Group, theme.Icons.NoLevel = "»", "∙"
+	appearance := ui.DefaultAppearance()
+	appearance.Icons[ui.IconGroup], appearance.Icons[ui.IconNoLevel] = "»", "∙"
+	theme := appearance.Theme(ui.Terminal{})
 	m := scanned(
 		scan.Match{Path: "a.go", Line: 1, Note: "levelled", Level: "1"},
 		scan.Match{Path: "a.go", Line: 2, Note: "no level"},

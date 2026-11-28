@@ -395,7 +395,7 @@ func TestPriorityReadsFromShapeAsWellAsColour(t *testing.T) {
 	theme := ui.DefaultAppearance().Theme(ui.Terminal{})
 	marks := map[store.Priority]string{store.PriorityHigh: "●", store.PriorityMedium: "●", store.PriorityLow: "●", store.PriorityNone: "○"}
 	for p, want := range marks {
-		if got := priorityMark(theme.Icons, p); got != want {
+		if got := priorityMark(theme, p); got != want {
 			t.Errorf("priorityMark(%q) = %q, want %q", p, got, want)
 		}
 	}

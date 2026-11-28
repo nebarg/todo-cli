@@ -117,7 +117,7 @@ func firstTodoAfterGroups(rows []row) int {
 
 func groupRow(theme ui.Theme, r row) ui.GroupRow {
 	return ui.GroupRow{
-		Marker: theme.Icons.Group + " ", Name: r.category, Count: fmt.Sprint(r.count),
+		Marker: theme.Icon(ui.IconGroup) + " ", Name: r.category, Count: fmt.Sprint(r.count),
 		NameStyle: theme.Fg(ui.RoleCategory),
 	}
 }

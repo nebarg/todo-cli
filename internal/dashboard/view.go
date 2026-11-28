@@ -15,8 +15,8 @@ import (
 
 // missingBranchStatus warns that a branch's tasks are for a branch Git
 // doesn't have.
-func missingBranchStatus(icons ui.Icons) string {
-	return icons.Warning + " Branch not in Git"
+func missingBranchStatus(theme ui.Theme) string {
+	return theme.Icon(ui.IconWarning) + " Branch not in Git"
 }
 
 func (m *model) View() tea.View {
@@ -103,7 +103,7 @@ func (m *model) renderProject(width int) string {
 		return ""
 	}
 	bar := lipgloss.NewStyle().Background(m.theme.Color(ui.RoleBar))
-	icon := m.theme.Icons.Git + " "
+	icon := m.theme.Icon(ui.IconGit) + " "
 	repo := ""
 	if m.project.Root != "" {
 		repo = ui.CleanDisplay(filepath.Base(m.project.Root)) + "  "
@@ -240,7 +240,7 @@ func (m *model) breadcrumb(kind pane) []string {
 	switch kind {
 	case branchPane:
 		if m.branch.open != (group{}) {
-			return []string{"Branches", branchLabel(m.theme.Icons, m.branch.open.name)}
+			return []string{"Branches", branchLabel(m.theme, m.branch.open.name)}
 		}
 		return []string{"Branches"}
 	case detailPane:
@@ -264,7 +264,7 @@ func (m *model) panelStatus() string {
 	if !m.viewingMissingBranch() {
 		return status
 	}
-	warning := m.theme.StatusBarStyle.Render(missingBranchStatus(m.theme.Icons))
+	warning := m.theme.StatusBarStyle.Render(missingBranchStatus(m.theme))
 	if status == "" {
 		return warning
 	}
@@ -460,10 +460,10 @@ func firstTaskAfterGroups(rows []navigationRow) int {
 }
 
 func renderGroupRow(theme ui.Theme, item navigationRow, width int, selected, current bool) string {
-	row := ui.GroupRow{Marker: theme.Icons.Group + " ", Name: item.name, NoteStyle: theme.MutedStyle.Italic(true), Count: fmt.Sprintf("%d/%d", item.completed, item.count)}
+	row := ui.GroupRow{Marker: theme.Icon(ui.IconGroup) + " ", Name: item.name, NoteStyle: theme.MutedStyle.Italic(true), Count: fmt.Sprintf("%d/%d", item.completed, item.count)}
 	switch {
 	case item.missingGitBranch:
-		row.Marker, row.Note = theme.Icons.Warning+" ", "not in Git"
+		row.Marker, row.Note = theme.Icon(ui.IconWarning)+" ", "not in Git"
 		row.NameStyle = theme.Fg(ui.RoleError)
 		row.NoteStyle = row.NameStyle.Italic(true)
 		row.KeepColour = item.kind == rowBranch
@@ -485,13 +485,13 @@ func renderTaskRow(theme ui.Theme, row navigationRow, width int, selected bool) 
 // greyed out while its task is done.
 func todoRow(theme ui.Theme, row navigationRow) taskRow {
 	t := row.todo
-	mark, markStyle := priorityMark(theme.Icons, t.Priority), theme.MutedStyle
+	mark, markStyle := priorityMark(theme, t.Priority), theme.MutedStyle
 	if t.Priority != store.PriorityNone {
 		markStyle = priorityStyle(theme, t.Priority)
 	}
 	suffix := ""
 	if strings.TrimSpace(t.Details) != "" {
-		suffix = theme.Icons.Details
+		suffix = theme.Icon(ui.IconDetails)
 	}
 	return taskRow{indent: rowIndent(t.Subtask), mark: mark, markStyle: markStyle, text: t.Text, suffix: suffix, done: t.Done, muted: row.parentDone}
 }
@@ -525,13 +525,13 @@ func renderReadmeTaskRow(theme ui.Theme, row navigationRow, width, levelWidth in
 // instead. A subtask is indented, and greyed out while its parent is done.
 func readmeRow(theme ui.Theme, row navigationRow, levelWidth int) taskRow {
 	t := row.readme
-	mark, markStyle := priorityMark(theme.Icons, store.PriorityNone), theme.MutedStyle
+	mark, markStyle := priorityMark(theme, store.PriorityNone), theme.MutedStyle
 	if levelWidth > 0 {
 		mark, markStyle = theme.LevelMark(t.Level)
 	}
 	suffix := ""
 	if t.Details != "" {
-		suffix = theme.Icons.Details
+		suffix = theme.Icon(ui.IconDetails)
 	}
 	return taskRow{indent: rowIndent(t.Subtask), mark: mark, markStyle: markStyle, markWidth: levelWidth, text: t.Text, suffix: suffix, done: t.Done, muted: row.parentDone}
 }
@@ -559,7 +559,7 @@ func (r taskRow) Render(theme ui.Theme, width int, selected bool) string {
 	textStyle := theme.Fg(ui.RoleStrong)
 	switch {
 	case r.done:
-		mark, markStyle, textStyle = theme.Icons.Done, theme.MutedStyle, theme.MutedStyle
+		mark, markStyle, textStyle = theme.Icon(ui.IconDone), theme.MutedStyle, theme.MutedStyle
 	case r.muted:
 		markStyle, textStyle = theme.MutedStyle, theme.MutedStyle
 	}

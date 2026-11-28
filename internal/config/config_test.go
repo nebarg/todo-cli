@@ -3,7 +3,6 @@ package config
 import (
 	"os"
 	"path/filepath"
-	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -75,11 +74,11 @@ func TestEveryColourHasItsOwnKey(t *testing.T) {
 
 func TestIconSettings(t *testing.T) {
 	sets := map[string]ui.Icons{}
-	for _, s := range iconSets {
-		sets[s.name] = s.icons
+	for _, name := range []string{"nerd", "unicode", "ascii"} {
+		sets[name], _ = ui.IconSet(name)
 	}
 	withDone := func(icons ui.Icons, done string) ui.Icons {
-		icons.Done = done
+		icons[ui.IconDone] = done
 		return icons
 	}
 	for _, c := range []struct {
@@ -107,35 +106,28 @@ func TestIconSettings(t *testing.T) {
 	}
 }
 
-func TestEveryIconHasAKey(t *testing.T) {
+func TestEveryIconHasItsOwnKey(t *testing.T) {
 	var content strings.Builder
-	for i, key := range iconKeys {
-		content.WriteString(key.name + " = " + string(rune('a'+i)) + "\n")
+	for i := range ui.IconCount {
+		content.WriteString(i.String() + " = " + string(rune('a'+i)) + "\n")
 	}
-	icons := reflect.ValueOf(load(t, content.String()).Icons)
-	if icons.NumField() != len(iconKeys) {
-		t.Fatalf("Icons has %d icons but there are %d keys", icons.NumField(), len(iconKeys))
-	}
-	defaults := reflect.ValueOf(ui.DefaultAppearance().Icons)
-	seen := map[string]string{}
-	for i := range icons.NumField() {
-		name, icon := icons.Type().Field(i).Name, icons.Field(i).String()
-		if icon == defaults.Field(i).String() {
-			t.Errorf("no key sets Icons.%s", name)
+	icons := load(t, content.String()).Icons
+	for i := range ui.IconCount {
+		if want := string(rune('a' + i)); icons[i] != want {
+			t.Errorf("%s = %q, want %q", i, icons[i], want)
 		}
-		if other, ok := seen[icon]; ok {
-			t.Errorf("Icons.%s and Icons.%s are set by the same key", name, other)
-		}
-		seen[icon] = name
 	}
 }
 
 func TestIconSetsAreOneCellWide(t *testing.T) {
-	for _, s := range iconSets {
-		icons := reflect.ValueOf(s.icons)
-		for i := range icons.NumField() {
-			if err := checkIcon(icons.Field(i).String()); err != nil {
-				t.Errorf("%s set's %s: %v", s.name, icons.Type().Field(i).Name, err)
+	for _, name := range []string{"nerd", "unicode", "ascii"} {
+		set, ok := ui.IconSet(name)
+		if !ok {
+			t.Fatalf("there is no %s set", name)
+		}
+		for i, icon := range set {
+			if err := checkIcon(icon); err != nil {
+				t.Errorf("%s set's %s: %v", name, ui.Icon(i), err)
 			}
 		}
 	}
@@ -206,13 +198,14 @@ func TestDefaultsReadBackAsTheDefaults(t *testing.T) {
 			t.Errorf("the defaults don't set %s", r)
 		}
 	}
-	for _, key := range iconKeys {
-		if !strings.Contains(defaults, "\n# "+key.name+" = ") {
-			t.Errorf("the defaults don't show %s, commented out", key.name)
+	for i := range ui.IconCount {
+		if !strings.Contains(defaults, "\n# "+i.String()+" = ") {
+			t.Errorf("the defaults don't show %s, commented out", i)
 		}
 	}
 	// Uncommenting the icons line alone must change the icons.
-	if a := load(t, strings.Replace(defaults, "icons = nerd", "icons = ascii", 1)); a.Icons != iconSets[2].icons {
+	ascii, _ := ui.IconSet("ascii")
+	if a := load(t, strings.Replace(defaults, "icons = nerd", "icons = ascii", 1)); a.Icons != ascii {
 		t.Fatalf("with icons = ascii, the defaults' icons = %+v", a.Icons)
 	}
 }

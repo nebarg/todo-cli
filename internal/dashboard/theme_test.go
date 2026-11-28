@@ -22,8 +22,8 @@ import (
 
 // The default theme's Nerd Font icons, which tests expect in the views.
 var (
-	branchIcon = ui.DefaultAppearance().Theme(ui.Terminal{}).Icons.Branch
-	gitIcon    = ui.DefaultAppearance().Theme(ui.Terminal{}).Icons.Git
+	branchIcon = ui.DefaultAppearance().Theme(ui.Terminal{}).Icon(ui.IconBranch)
+	gitIcon    = ui.DefaultAppearance().Theme(ui.Terminal{}).Icon(ui.IconGit)
 )
 
 func TestThemeFollowsTerminalBackground(t *testing.T) {
@@ -102,11 +102,12 @@ func TestViewsDrawTheThemesIcons(t *testing.T) {
 	}
 	m.width, m.height = 100, 30
 	runCmd(t, m, m.checkBranches())
-	custom := ui.Icons{Git: "¤", Branch: "§", Done: "√", Priority: "◉", NoPriority: "◌", Group: "»", Details: "†", Warning: "‼", NoLevel: "∙"}
-	theme := ui.DefaultAppearance().Theme(ui.Terminal{})
-	defaults := theme.Icons
-	theme.Icons = custom
-	m.setTheme(theme)
+	custom := ui.Icons{ui.IconGit: "¤", ui.IconBranch: "§", ui.IconDone: "√", ui.IconPriority: "◉", ui.IconNoPriority: "◌",
+		ui.IconGroup: "»", ui.IconDetails: "†", ui.IconWarning: "‼", ui.IconNoLevel: "∙"}
+	appearance := ui.DefaultAppearance()
+	defaults := appearance.Icons
+	appearance.Icons = custom
+	m.setTheme(appearance.Theme(ui.Terminal{}))
 
 	views := []string{
 		m.renderHeader(100),
@@ -123,16 +124,15 @@ func TestViewsDrawTheThemesIcons(t *testing.T) {
 	views = append(views, ansi.Strip(m.View().Content))
 	drawn := ansi.Strip(strings.Join(views, "\n"))
 
-	for name, icon := range map[string]string{"Git": custom.Git, "Branch": custom.Branch, "Done": custom.Done, "Priority": custom.Priority,
-		"NoPriority": custom.NoPriority, "Group": custom.Group, "Details": custom.Details, "Warning": custom.Warning, "NoLevel": custom.NoLevel} {
+	for i, icon := range custom {
 		if !strings.Contains(drawn, icon) {
-			t.Errorf("the %s icon %q isn't drawn", name, icon)
+			t.Errorf("the %s icon %q isn't drawn", ui.Icon(i), icon)
 		}
 	}
 	// The default Details and NoLevel glyphs, › and ·, also separate
 	// breadcrumbs and statuses, so only the others must be gone.
-	for _, icon := range []string{defaults.Git, defaults.Branch, defaults.Done, defaults.Priority, defaults.NoPriority, defaults.Group, defaults.Warning} {
-		if strings.Contains(drawn, icon) {
+	for i, icon := range defaults {
+		if ui.Icon(i) != ui.IconDetails && ui.Icon(i) != ui.IconNoLevel && strings.Contains(drawn, icon) {
 			t.Errorf("default icon %q is drawn instead of the theme's:\n%s", icon, drawn)
 		}
 	}
@@ -141,22 +141,22 @@ func TestViewsDrawTheThemesIcons(t *testing.T) {
 func TestAppearanceOutlastsABackgroundChange(t *testing.T) {
 	appearance := ui.DefaultAppearance()
 	appearance.Colors[ui.RolePriorityHigh] = ui.ColorPair{Light: lipgloss.Color("#010203"), Dark: lipgloss.Color("#040506")}
-	appearance.Icons.Done = "√"
+	appearance.Icons[ui.IconDone] = "√"
 	dashboard, err := New(filepath.Join(t.TempDir(), "todo.md"), project.Repo{}, testFiles(), appearance)
 	if err != nil {
 		t.Fatal(err)
 	}
 	m := dashboard.(*model)
-	if m.theme.Color(ui.RolePriorityHigh) != appearance.Colors[ui.RolePriorityHigh].Dark || m.theme.Icons != appearance.Icons {
-		t.Fatalf("before the terminal reports its background, the theme = %v %+v", m.theme.Color(ui.RolePriorityHigh), m.theme.Icons)
+	if m.theme.Color(ui.RolePriorityHigh) != appearance.Colors[ui.RolePriorityHigh].Dark || m.theme.Icon(ui.IconDone) != "√" {
+		t.Fatalf("before the terminal reports its background, the theme = %v %q", m.theme.Color(ui.RolePriorityHigh), m.theme.Icon(ui.IconDone))
 	}
 	for _, c := range []struct {
 		background color.Color
 		want       color.Color
 	}{{color.White, appearance.Colors[ui.RolePriorityHigh].Light}, {color.Black, appearance.Colors[ui.RolePriorityHigh].Dark}} {
 		m.Update(tea.BackgroundColorMsg{Color: c.background})
-		if m.theme.Color(ui.RolePriorityHigh) != c.want || m.theme.Icons != appearance.Icons {
-			t.Errorf("on %v, the theme = %v %+v, want %v %+v", c.background, m.theme.Color(ui.RolePriorityHigh), m.theme.Icons, c.want, appearance.Icons)
+		if m.theme.Color(ui.RolePriorityHigh) != c.want || m.theme.Icon(ui.IconDone) != "√" {
+			t.Errorf("on %v, the theme = %v %q, want %v √", c.background, m.theme.Color(ui.RolePriorityHigh), m.theme.Icon(ui.IconDone), c.want)
 		}
 	}
 }
