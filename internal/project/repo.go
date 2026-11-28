@@ -78,8 +78,9 @@ func (r Repo) LocalBranchState() (branches []string, current string, verified bo
 	return branches, current, true
 }
 
-// HasLocalBranch reports whether Git has a local branch called name, with a
-// single git call, which is cheaper than LocalBranchState.
+// HasLocalBranch reports whether Git has a local branch called name. It asks
+// about that branch alone, which is cheaper than LocalBranchState, and asks
+// for the current branch only when name has no ref.
 func (r Repo) HasLocalBranch(name string) bool {
 	if name == "" || r.Root == "" {
 		return false
