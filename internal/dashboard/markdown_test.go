@@ -50,8 +50,8 @@ func TestTaskListShowsMarkdownFormatting(t *testing.T) {
 
 	task := m.tasks.general[0]
 	selected := renderTaskRow(m.theme, navigationRow{todo: task}, 60, true)
-	text := lipgloss.NewStyle().Foreground(m.theme.ColorStrong).Background(m.theme.ColorSelection)
-	if !strings.Contains(selected, text.Bold(true).Render("login")) || !strings.Contains(selected, text.Background(m.theme.ColorField).Foreground(m.theme.ColorCode).Render(" auth.go ")) {
+	text := m.theme.Fg(ui.RoleStrong).Background(m.theme.Color(ui.RoleSelection))
+	if !strings.Contains(selected, text.Bold(true).Render("login")) || !strings.Contains(selected, text.Background(m.theme.Color(ui.RoleField)).Foreground(m.theme.Color(ui.RoleCode)).Render(" auth.go ")) {
 		t.Errorf("selected row lost its formatting or its background: %q", selected)
 	}
 	if got := ansi.StringWidth(selected); got != 60 {
@@ -81,12 +81,12 @@ func TestDetailPageShowsMarkdownFormattingOutsideCodeBlocks(t *testing.T) {
 		}
 	}
 	title := m.taskDetails(80)[1]
-	bar := lipgloss.NewStyle().Foreground(m.theme.ColorFocus).Render("│") + " "
+	bar := m.theme.Fg(ui.RoleFocus).Render("│") + " "
 	if title != bar+m.theme.Inline("Fix **login** in `auth.go`", m.theme.TaskTitleStyle) {
 		t.Errorf("title is not drawn in the title style: %q", title)
 	}
 	// The title isn't bold, so bold in it shows.
-	text := lipgloss.NewStyle().Foreground(m.theme.ColorStrong)
+	text := m.theme.Fg(ui.RoleStrong)
 	if !strings.HasPrefix(title, bar+text.Render("Fix ")) || !strings.Contains(title, text.Bold(true).Render("login")) {
 		t.Errorf("bold in the title doesn't stand out: %q", title)
 	}
@@ -113,7 +113,7 @@ func TestDetailPageLaysOutTheTitleAndDetails(t *testing.T) {
 	if got := plainLines(lines); !slices.Equal(got, want) {
 		t.Errorf("details = %q, want %q", got, want)
 	}
-	yellow := lipgloss.NewStyle().Foreground(m.theme.ColorFocus)
+	yellow := m.theme.Fg(ui.RoleFocus)
 	if lines[0] != yellow.Render("┌ Task") || !strings.HasPrefix(lines[2], yellow.Render("│")) ||
 		lines[4] != m.theme.MutedStyle.Render("┌ Details") || !strings.HasPrefix(lines[6], m.theme.MutedStyle.Render("│")) {
 		t.Errorf("bars or headings in the wrong colours: %q", lines)
@@ -162,8 +162,8 @@ func TestAllTasksShowMarkdownFormatting(t *testing.T) {
 	if lipgloss.Width(view) != m.width {
 		t.Errorf("All tasks width = %d, want %d", lipgloss.Width(view), m.width)
 	}
-	selected := lipgloss.NewStyle().Foreground(m.theme.ColorStrong).Background(m.theme.ColorSelection)
-	gap := lipgloss.NewStyle().Background(m.theme.ColorSelection).Render("  ")
+	selected := m.theme.Fg(ui.RoleStrong).Background(m.theme.Color(ui.RoleSelection))
+	gap := lipgloss.NewStyle().Background(m.theme.Color(ui.RoleSelection)).Render("  ")
 	if !strings.Contains(view, selected.Bold(true).Render("login")) || !strings.Contains(view, selected.Render("    ")+gap) {
 		t.Errorf("selected task lost its formatting or its padded background: %q", view)
 	}

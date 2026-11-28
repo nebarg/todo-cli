@@ -117,14 +117,14 @@ func (m *model) selectInAllTasks(selected store.Task) {
 }
 
 func priorityStyle(theme ui.Theme, p store.Priority) lipgloss.Style {
-	color := theme.ColorMuted
+	color := theme.Color(ui.RoleMuted)
 	switch p {
 	case store.PriorityHigh:
-		color = theme.ColorPriorityHigh
+		color = theme.Color(ui.RolePriorityHigh)
 	case store.PriorityMedium:
-		color = theme.ColorPriorityMedium
+		color = theme.Color(ui.RolePriorityMedium)
 	case store.PriorityLow:
-		color = theme.ColorPriorityLow
+		color = theme.Color(ui.RolePriorityLow)
 	}
 	return lipgloss.NewStyle().Bold(p != store.PriorityNone).Foreground(color)
 }
@@ -146,7 +146,7 @@ func (v *allTasksView) view(theme ui.Theme, tasks []store.Task, missing func(bra
 	scopeWidth := min(24, max(17, innerWidth/3))
 	taskWidth := max(1, innerWidth-2-scopeWidth)
 	heading := theme.TitleStyle.Render("All tasks") + theme.MutedStyle.Render("  "+countText(countTasks(tasks)))
-	sorted := theme.MutedStyle.Render("sorted by ") + lipgloss.NewStyle().Foreground(theme.ColorText).Render(string(v.sort))
+	sorted := theme.MutedStyle.Render("sorted by ") + theme.Fg(ui.RoleText).Render(string(v.sort))
 	if gap := innerWidth - ansi.StringWidth(heading) - ansi.StringWidth(sorted); gap >= 2 {
 		heading += strings.Repeat(" ", gap) + sorted
 	}
@@ -181,7 +181,7 @@ func (v *allTasksView) view(theme ui.Theme, tasks []store.Task, missing func(bra
 		if t.Priority != store.PriorityNone {
 			markStyle = priorityStyle(theme, t.Priority)
 		}
-		taskStyle := lipgloss.NewStyle().Foreground(theme.ColorStrong)
+		taskStyle := theme.Fg(ui.RoleStrong)
 		switch {
 		case t.Done:
 			mark, markStyle, taskStyle = theme.Icons.Done+" ", theme.MutedStyle, theme.MutedStyle
@@ -193,11 +193,11 @@ func (v *allTasksView) view(theme ui.Theme, tasks []store.Task, missing func(bra
 		scopeStyle := theme.MutedStyle
 		switch {
 		case gone:
-			scopeStyle = lipgloss.NewStyle().Foreground(theme.ColorError)
+			scopeStyle = theme.Fg(ui.RoleError)
 		case t.Branch != "":
-			scopeStyle = lipgloss.NewStyle().Foreground(theme.ColorBranch)
+			scopeStyle = theme.Fg(ui.RoleBranch)
 		case t.Category != "":
-			scopeStyle = lipgloss.NewStyle().Foreground(theme.ColorCategory)
+			scopeStyle = theme.Fg(ui.RoleCategory)
 		}
 		if selected {
 			markStyle = theme.Selected(markStyle)

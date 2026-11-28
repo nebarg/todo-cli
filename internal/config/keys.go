@@ -6,32 +6,14 @@ import (
 	"github.com/nebarg/todo-cli/internal/ui"
 )
 
-// colorKey is a setting for one colour of the palette.
-type colorKey struct {
-	name  string
-	about string
-	field func(*ui.Palette) *ui.ColorPair
-}
-
-var colorKeys = []colorKey{
-	{"text", "Body text", func(p *ui.Palette) *ui.ColorPair { return &p.Text }},
-	{"strong", "Task titles", func(p *ui.Palette) *ui.ColorPair { return &p.Strong }},
-	{"muted", "Secondary text, and done tasks", func(p *ui.Palette) *ui.ColorPair { return &p.Muted }},
-	{"border", "Panel borders", func(p *ui.Palette) *ui.ColorPair { return &p.Border }},
-	{"focus", "Titles, keys and the borders of forms", func(p *ui.Palette) *ui.ColorPair { return &p.Focus }},
-	{"selection", "The selected row's background", func(p *ui.Palette) *ui.ColorPair { return &p.Selection }},
-	{"selection-muted", "Done and greyed-out text on the selected row", func(p *ui.Palette) *ui.ColorPair { return &p.SelectionMuted }},
-	{"bar", "The header's and status bars' background", func(p *ui.Palette) *ui.ColorPair { return &p.Bar }},
-	{"modal", "The background of forms and help", func(p *ui.Palette) *ui.ColorPair { return &p.Modal }},
-	{"field", "Text fields, and the background of inline code", func(p *ui.Palette) *ui.ColorPair { return &p.Field }},
-	{"code", "Inline code", func(p *ui.Palette) *ui.ColorPair { return &p.Code }},
-	{"branch", "Branch names, and \"Done\"", func(p *ui.Palette) *ui.ColorPair { return &p.Branch }},
-	{"category", "Category names", func(p *ui.Palette) *ui.ColorPair { return &p.Category }},
-	{"git", "The Git icon", func(p *ui.Palette) *ui.ColorPair { return &p.Git }},
-	{"error", "Errors, and branches Git doesn't have", func(p *ui.Palette) *ui.ColorPair { return &p.Error }},
-	{"priority-high", "High priority, and todo-system levels of zeros", func(p *ui.Palette) *ui.ColorPair { return &p.PriorityHigh }},
-	{"priority-medium", "Medium priority, and the other todo-system levels", func(p *ui.Palette) *ui.ColorPair { return &p.PriorityMedium }},
-	{"priority-low", "Low priority", func(p *ui.Palette) *ui.ColorPair { return &p.PriorityLow }},
+// roleNamed is the colour role a key sets, as ui.Role's String names it.
+func roleNamed(key string) (ui.Role, bool) {
+	for r := range ui.RoleCount {
+		if r.String() == key {
+			return r, true
+		}
+	}
+	return 0, false
 }
 
 // iconKey is a setting for one icon, overriding the icon set's.

@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/nebarg/todo-cli/internal/project"
 	"github.com/nebarg/todo-cli/internal/store"
+	"github.com/nebarg/todo-cli/internal/ui"
 )
 
 func TestIndexShowsEveryMarkdownTaskAndSorts(t *testing.T) {
@@ -180,7 +181,7 @@ func TestIndexTaskActionsAndPriorityPalette(t *testing.T) {
 	if !isOpen[*categoryPrompt](m) || m.all.sort != "priority" {
 		t.Fatal("c should edit the selected task's category without changing sort")
 	}
-	for p, want := range map[store.Priority]color.Color{"high": m.theme.ColorPriorityHigh, "medium": m.theme.ColorPriorityMedium, "low": m.theme.ColorPriorityLow} {
+	for p, want := range map[store.Priority]color.Color{"high": m.theme.Color(ui.RolePriorityHigh), "medium": m.theme.Color(ui.RolePriorityMedium), "low": m.theme.Color(ui.RolePriorityLow)} {
 		t.Run(string(p), func(t *testing.T) {
 			if got := priorityStyle(m.theme, p).GetForeground(); got != want {
 				t.Errorf("%s priority color = %v, want %v", p, got, want)

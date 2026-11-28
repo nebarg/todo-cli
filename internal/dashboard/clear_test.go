@@ -250,7 +250,7 @@ func TestIndexMarksMissingBranches(t *testing.T) {
 	m, _ := missingBranchModel(t)
 	m.openAllTasks()
 	view := m.all.view(m.theme, m.tasks.all, m.branchMissing, 100, 20)
-	gone := lipgloss.NewStyle().Foreground(m.theme.ColorError).Render(ui.Column("⚠ feature/gone", 24))
+	gone := m.theme.Fg(ui.RoleError).Render(ui.Column("⚠ feature/gone", 24))
 	if !strings.Contains(view, gone) || !strings.Contains(ansi.Strip(view), branchIcon+" feature/live") {
 		t.Fatalf("index does not mark the missing branch:\n%s", view)
 	}

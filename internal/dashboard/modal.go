@@ -502,9 +502,9 @@ func (f *taskModal) branchSuggestions(theme ui.Theme, width int) []string {
 			style := theme.MutedStyle
 			if i == f.branchCursor {
 				mark = "› "
-				style = lipgloss.NewStyle().Foreground(theme.ColorBranch)
+				style = theme.Fg(ui.RoleBranch)
 				if !known {
-					style = style.Foreground(theme.ColorError)
+					style = style.Foreground(theme.Color(ui.RoleError))
 				}
 				if f.field == scopeField {
 					style = theme.Selected(style)
@@ -572,8 +572,8 @@ const modalBorder = 1
 
 func (f *taskModal) render(theme ui.Theme, width, height int) string {
 	return lipgloss.NewStyle().Width(width).Height(height).Padding(0, 2, 0, 1).
-		Border(lipgloss.RoundedBorder()).BorderForeground(theme.ColorFocus).BorderBackground(theme.ColorModal).
-		Background(theme.ColorModal).Render(strings.Join(f.contentLines(theme, width, height), "\n"))
+		Border(lipgloss.RoundedBorder()).BorderForeground(theme.Color(ui.RoleFocus)).BorderBackground(theme.Color(ui.RoleModal)).
+		Background(theme.Color(ui.RoleModal)).Render(strings.Join(f.contentLines(theme, width, height), "\n"))
 }
 
 // contentLines lays out the form. Every line starts with a one-cell gutter
@@ -585,11 +585,11 @@ func (f *taskModal) contentLines(theme ui.Theme, width, height int) []string {
 	add := func(focused bool, blocks ...string) {
 		gutter := " "
 		if focused {
-			gutter = lipgloss.NewStyle().Foreground(theme.ColorFocus).Render("┃")
+			gutter = theme.Fg(ui.RoleFocus).Render("┃")
 		}
 		for _, block := range blocks {
 			for line := range strings.SplitSeq(block, "\n") {
-				lines = append(lines, ui.OnBackground(gutter+line, theme.ColorModal))
+				lines = append(lines, ui.OnBackground(gutter+line, theme.Color(ui.RoleModal)))
 			}
 		}
 	}
@@ -599,7 +599,7 @@ func (f *taskModal) contentLines(theme ui.Theme, width, height int) []string {
 	if !compact {
 		gap()
 	}
-	add(f.field == titleField, ui.OnBackground(f.title.View(), theme.ColorField))
+	add(f.field == titleField, ui.OnBackground(f.title.View(), theme.Color(ui.RoleField)))
 	if !f.subtaskForm() {
 		if !f.branchScope() || !compact {
 			gap()
@@ -608,7 +608,7 @@ func (f *taskModal) contentLines(theme ui.Theme, width, height int) []string {
 		if f.branchScope() {
 			scopeName = "Branch"
 		}
-		add(f.field == scopeField, f.label(theme, scopeName, scopeField), ui.OnBackground(fieldStyle(theme).Width(innerWidth).Render(f.scope.View()), theme.ColorField))
+		add(f.field == scopeField, f.label(theme, scopeName, scopeField), ui.OnBackground(fieldStyle(theme).Width(innerWidth).Render(f.scope.View()), theme.Color(ui.RoleField)))
 		if f.branchScope() {
 			add(f.field == scopeField, f.branchSuggestions(theme, innerWidth)...)
 		}
@@ -616,7 +616,7 @@ func (f *taskModal) contentLines(theme ui.Theme, width, height int) []string {
 	if !compact {
 		gap()
 	}
-	add(f.field == detailsField, f.label(theme, "Details", detailsField), ui.OnBackground(f.details.View(), theme.ColorField))
+	add(f.field == detailsField, f.label(theme, "Details", detailsField), ui.OnBackground(f.details.View(), theme.Color(ui.RoleField)))
 	if !compact {
 		gap()
 	}
@@ -691,7 +691,7 @@ func (m *model) saveKey() string {
 
 // errorText shows a failed save's error where the key hints would be.
 func errorText(theme ui.Theme, err error, width int) string {
-	return lipgloss.NewStyle().Bold(true).Foreground(theme.ColorError).Render(ansi.Truncate(ui.CleanDisplay(errorStatus(err)), width, "…"))
+	return theme.Fg(ui.RoleError).Bold(true).Render(ansi.Truncate(ui.CleanDisplay(errorStatus(err)), width, "…"))
 }
 
 // setTheme restyles the form's fields for theme.
@@ -702,7 +702,7 @@ func (f *taskModal) setTheme(theme ui.Theme) {
 }
 
 func fieldStyle(theme ui.Theme) lipgloss.Style {
-	return lipgloss.NewStyle().Background(theme.ColorField)
+	return lipgloss.NewStyle().Background(theme.Color(ui.RoleField))
 }
 
 // fieldAreaStyles fills a textarea with the field colour, without the default
@@ -711,18 +711,18 @@ func fieldAreaStyles(theme ui.Theme) textarea.Styles {
 	styles := textarea.DefaultStyles(true)
 	state := textarea.StyleState{
 		Base:        fieldStyle(theme),
-		Text:        fieldStyle(theme).Foreground(theme.ColorStrong),
-		CursorLine:  fieldStyle(theme).Foreground(theme.ColorStrong),
-		Placeholder: fieldStyle(theme).Foreground(theme.ColorMuted),
-		EndOfBuffer: fieldStyle(theme).Foreground(theme.ColorField),
+		Text:        fieldStyle(theme).Foreground(theme.Color(ui.RoleStrong)),
+		CursorLine:  fieldStyle(theme).Foreground(theme.Color(ui.RoleStrong)),
+		Placeholder: fieldStyle(theme).Foreground(theme.Color(ui.RoleMuted)),
+		EndOfBuffer: fieldStyle(theme).Foreground(theme.Color(ui.RoleField)),
 		Prompt:      fieldStyle(theme),
 		Selection:   theme.Selected(fieldStyle(theme)),
 	}
 	styles.Focused = state
 	styles.Blurred = state
-	styles.Blurred.Text = fieldStyle(theme).Foreground(theme.ColorText)
+	styles.Blurred.Text = fieldStyle(theme).Foreground(theme.Color(ui.RoleText))
 	styles.Blurred.CursorLine = styles.Blurred.Text
-	styles.Cursor.Color = theme.ColorFocus
+	styles.Cursor.Color = theme.Color(ui.RoleFocus)
 	// An open form is sent only key presses and pastes, so a blinking cursor
 	// would just start timers whose messages are dropped.
 	styles.Cursor.Blink = false
@@ -732,15 +732,15 @@ func fieldAreaStyles(theme ui.Theme) textarea.Styles {
 func fieldInputStyles(theme ui.Theme) textinput.Styles {
 	styles := textinput.DefaultStyles(true)
 	state := textinput.StyleState{
-		Text:        fieldStyle(theme).Foreground(theme.ColorStrong),
-		Placeholder: fieldStyle(theme).Foreground(theme.ColorMuted),
-		Suggestion:  fieldStyle(theme).Foreground(theme.ColorMuted),
+		Text:        fieldStyle(theme).Foreground(theme.Color(ui.RoleStrong)),
+		Placeholder: fieldStyle(theme).Foreground(theme.Color(ui.RoleMuted)),
+		Suggestion:  fieldStyle(theme).Foreground(theme.Color(ui.RoleMuted)),
 		Prompt:      fieldStyle(theme),
 	}
 	styles.Focused = state
 	styles.Blurred = state
-	styles.Blurred.Text = fieldStyle(theme).Foreground(theme.ColorText)
-	styles.Cursor.Color = theme.ColorFocus
+	styles.Blurred.Text = fieldStyle(theme).Foreground(theme.Color(ui.RoleText))
+	styles.Cursor.Color = theme.Color(ui.RoleFocus)
 	// An open form is sent only key presses and pastes, so a blinking cursor
 	// would just start timers whose messages are dropped.
 	styles.Cursor.Blink = false

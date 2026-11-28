@@ -229,7 +229,7 @@ func TestListShowsTheTodoBeforeItsFile(t *testing.T) {
 		t.Fatalf("category status = %q", status)
 	}
 	styled := m.View()
-	if !strings.Contains(styled, lipgloss.NewStyle().Foreground(theme.ColorPriorityHigh).Render("000 ")) || !strings.Contains(styled, lipgloss.NewStyle().Foreground(theme.ColorPriorityMedium).Render("1   ")) {
+	if !strings.Contains(styled, theme.Fg(ui.RolePriorityHigh).Render("000 ")) || !strings.Contains(styled, theme.Fg(ui.RolePriorityMedium).Render("1   ")) {
 		t.Error("zero levels are not red, or numbered levels not yellow")
 	}
 	m.cursor = 3
@@ -421,7 +421,7 @@ func TestPagesAreDrawnInTheThemeSetBySetTheme(t *testing.T) {
 	dark, light := ui.DefaultAppearance().Theme(ui.Terminal{}), ui.DefaultAppearance().Theme(ui.Terminal{Light: true})
 	// Only the panel's border is drawn in the border colour.
 	border := func(theme ui.Theme) string {
-		return ansi.NewStyle().ForegroundColor(theme.ColorBorder).String() + "╭"
+		return ansi.NewStyle().ForegroundColor(theme.Color(ui.RoleBorder)).String() + "╭"
 	}
 	for _, page := range []string{"list", "details"} {
 		if page == "details" {

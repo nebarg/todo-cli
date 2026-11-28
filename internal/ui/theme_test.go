@@ -2,7 +2,6 @@ package ui
 
 import (
 	"image/color"
-	"reflect"
 	"testing"
 
 	"charm.land/lipgloss/v2"
@@ -11,7 +10,7 @@ import (
 func TestSelectedUsesReverseVideoWithoutColor(t *testing.T) {
 	style := lipgloss.NewStyle().Bold(true)
 	colored := DefaultAppearance().Theme(Terminal{})
-	if s := colored.Selected(style); s.GetBackground() != colored.ColorSelection || s.GetReverse() || !s.GetBold() {
+	if s := colored.Selected(style); s.GetBackground() != colored.Color(RoleSelection) || s.GetReverse() || !s.GetBold() {
 		t.Fatalf("with colour, Selected has background %v, reverse %v, bold %v", s.GetBackground(), s.GetReverse(), s.GetBold())
 	}
 	plain := DefaultAppearance().Theme(Terminal{NoColor: true})
@@ -26,12 +25,11 @@ func TestSelectedUsesReverseVideoWithoutColor(t *testing.T) {
 // and background, and icons unlike the defaults.
 func distinctAppearance() Appearance {
 	var a Appearance
-	colors := reflect.ValueOf(&a.Colors).Elem()
-	for i := range colors.NumField() {
-		colors.Field(i).Set(reflect.ValueOf(ColorPair{
-			Light: color.RGBA{R: uint8(i + 1), A: 0xff},
-			Dark:  color.RGBA{G: uint8(i + 1), A: 0xff},
-		}))
+	for r := range a.Colors {
+		a.Colors[r] = ColorPair{
+			Light: color.RGBA{R: uint8(r + 1), A: 0xff},
+			Dark:  color.RGBA{G: uint8(r + 1), A: 0xff},
+		}
 	}
 	a.Icons = Icons{Git: "g", Branch: "b", Done: "d", Priority: "p", NoPriority: "n", Group: "r", Details: "e", Warning: "w", NoLevel: "l"}
 	return a
@@ -39,22 +37,15 @@ func distinctAppearance() Appearance {
 
 func TestThemeTakesEachColourForItsBackground(t *testing.T) {
 	a := distinctAppearance()
-	colors := reflect.ValueOf(a.Colors)
 	for _, dark := range []bool{false, true} {
-		theme := reflect.ValueOf(a.Theme(Terminal{Light: !dark}))
-		for i := range colors.NumField() {
-			name := colors.Type().Field(i).Name
-			pair := colors.Field(i).Interface().(ColorPair)
-			want := pair.Light
+		theme := a.Theme(Terminal{Light: !dark})
+		for r := range RoleCount {
+			want := a.Colors[r].Light
 			if dark {
-				want = pair.Dark
+				want = a.Colors[r].Dark
 			}
-			field := theme.FieldByName("Color" + name)
-			if !field.IsValid() {
-				t.Fatalf("Theme has no Color%s for Palette.%s", name, name)
-			}
-			if got := field.Interface(); got != want {
-				t.Errorf("dark %v: Color%s = %v, want %v", dark, name, got, want)
+			if got := theme.Color(r); got != want {
+				t.Errorf("dark %v: %s = %v, want %v", dark, r, got, want)
 			}
 		}
 	}
@@ -67,13 +58,13 @@ func TestThemeBuildsItsStylesAndIconsFromTheAppearance(t *testing.T) {
 		name      string
 		got, want color.Color
 	}{
-		{"title", theme.TitleStyle.GetForeground(), a.Colors.Focus.Dark},
-		{"muted", theme.MutedStyle.GetForeground(), a.Colors.Muted.Dark},
-		{"selected done text", theme.SelectedDoneStyle.GetForeground(), a.Colors.SelectionMuted.Dark},
-		{"selected done background", theme.SelectedDoneStyle.GetBackground(), a.Colors.Selection.Dark},
-		{"status bar warning", theme.StatusBarStyle.GetForeground(), a.Colors.Error.Dark},
-		{"status bar background", theme.StatusBarStyle.GetBackground(), a.Colors.Bar.Dark},
-		{"key", theme.KeyStyle.GetForeground(), a.Colors.Focus.Dark},
+		{"title", theme.TitleStyle.GetForeground(), a.Colors[RoleFocus].Dark},
+		{"muted", theme.MutedStyle.GetForeground(), a.Colors[RoleMuted].Dark},
+		{"selected done text", theme.SelectedDoneStyle.GetForeground(), a.Colors[RoleSelectionMuted].Dark},
+		{"selected done background", theme.SelectedDoneStyle.GetBackground(), a.Colors[RoleSelection].Dark},
+		{"status bar warning", theme.StatusBarStyle.GetForeground(), a.Colors[RoleError].Dark},
+		{"status bar background", theme.StatusBarStyle.GetBackground(), a.Colors[RoleBar].Dark},
+		{"key", theme.KeyStyle.GetForeground(), a.Colors[RoleFocus].Dark},
 	} {
 		if c.got != c.want {
 			t.Errorf("%s = %v, want %v", c.name, c.got, c.want)
@@ -84,11 +75,18 @@ func TestThemeBuildsItsStylesAndIconsFromTheAppearance(t *testing.T) {
 	}
 }
 
-func TestDefaultAppearanceHasEveryColour(t *testing.T) {
-	colors := reflect.ValueOf(DefaultAppearance().Colors)
-	for i := range colors.NumField() {
-		if pair := colors.Field(i).Interface().(ColorPair); pair.Light == nil || pair.Dark == nil {
-			t.Errorf("Palette.%s has no default for both backgrounds: %+v", colors.Type().Field(i).Name, pair)
+// TestEveryRoleIsDescribed checks the role table gives every role a key, a
+// description and default colours, as one it leaves out isn't a compile
+// error but a role with none.
+func TestEveryRoleIsDescribed(t *testing.T) {
+	keys := map[string]Role{}
+	for r := range RoleCount {
+		if pair := DefaultAppearance().Colors[r]; r.String() == "" || r.About() == "" || pair.Light == nil || pair.Dark == nil {
+			t.Errorf("role %d has key %q, about %q and default colours %+v", int(r), r, r.About(), pair)
 		}
+		if other, ok := keys[r.String()]; ok {
+			t.Errorf("roles %d and %d share the key %q", int(other), int(r), r)
+		}
+		keys[r.String()] = r
 	}
 }

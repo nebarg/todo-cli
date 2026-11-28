@@ -97,13 +97,12 @@ func (s *settings) apply(line string, defaults ui.Palette) error {
 		return fmt.Errorf("%q isn't key = value", line)
 	}
 	name, value = strings.TrimSpace(name), unquote(strings.TrimSpace(value))
-	if i := slices.IndexFunc(colorKeys, func(k colorKey) bool { return k.name == name }); i >= 0 {
-		key := colorKeys[i]
-		pair, err := parsePair(value, *key.field(&defaults))
+	if r, ok := roleNamed(name); ok {
+		pair, err := parsePair(value, defaults[r])
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
-		*key.field(&s.colors) = pair
+		s.colors[r] = pair
 		return nil
 	}
 	if i := slices.IndexFunc(iconKeys, func(k iconKey) bool { return k.name == name }); i >= 0 {

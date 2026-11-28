@@ -776,12 +776,12 @@ func TestModalDetailsFillRemainingHeight(t *testing.T) {
 
 func TestOnBackgroundSurvivesNestedResets(t *testing.T) {
 	theme := ui.DefaultAppearance().Theme(ui.Terminal{})
-	seq := ansi.NewStyle().BackgroundColor(theme.ColorModal).String()
-	got := ui.OnBackground(theme.KeyStyle.Render("esc")+" "+theme.MutedStyle.Render("cancel"), theme.ColorModal)
+	seq := ansi.NewStyle().BackgroundColor(theme.Color(ui.RoleModal)).String()
+	got := ui.OnBackground(theme.KeyStyle.Render("esc")+" "+theme.MutedStyle.Render("cancel"), theme.Color(ui.RoleModal))
 	if !strings.HasPrefix(got, seq) || strings.Count(got, "\x1b[m"+seq) != 2 {
 		t.Fatalf("background not restored after resets: %q", got)
 	}
-	if got := ui.OnBackground("a\x1b[49mb", theme.ColorModal); got != seq+"a"+seq+"b" {
+	if got := ui.OnBackground("a\x1b[49mb", theme.Color(ui.RoleModal)); got != seq+"a"+seq+"b" {
 		t.Fatalf("default background not replaced: %q", got)
 	}
 }

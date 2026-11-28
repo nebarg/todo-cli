@@ -44,9 +44,9 @@ func (t Theme) Panel(width, height int, lines []string, status string) string {
 		}
 		innerWidth := max(1, width-4)
 		status = ansi.Truncate(status, max(1, innerWidth-2), "…")
-		lines = append(lines, lipgloss.NewStyle().Background(t.ColorBar).Width(innerWidth).Padding(0, 1).Render(OnBackground(status, t.ColorBar)))
+		lines = append(lines, lipgloss.NewStyle().Background(t.Color(RoleBar)).Width(innerWidth).Padding(0, 1).Render(OnBackground(status, t.Color(RoleBar))))
 	}
 	return lipgloss.NewStyle().Width(width).Height(height).Padding(0, 1).
-		Border(lipgloss.RoundedBorder()).BorderForeground(t.ColorBorder).
+		Border(lipgloss.RoundedBorder()).BorderForeground(t.Color(RoleBorder)).
 		Render(strings.Join(lines, "\n"))
 }

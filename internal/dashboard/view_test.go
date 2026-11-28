@@ -80,13 +80,13 @@ func TestDashboardFitsTerminal(t *testing.T) {
 func TestInactiveTabsShareTheBarBackground(t *testing.T) {
 	m := &model{theme: ui.DefaultAppearance().Theme(ui.Terminal{}), focus: sourcePane}
 	tabs := m.renderHeader(80)
-	inactive := lipgloss.NewStyle().Foreground(m.theme.ColorMuted).Background(m.theme.ColorBar)
+	inactive := m.theme.Fg(ui.RoleMuted).Background(m.theme.Color(ui.RoleBar))
 	for _, tab := range []string{" General ", " Branches "} {
 		if !strings.Contains(tabs, inactive.Render(tab)) {
 			t.Errorf("inactive tab %q has the wrong background: %q", tab, tabs)
 		}
 	}
-	if !strings.Contains(tabs, m.theme.KeyStyle.Background(m.theme.ColorBar).Render("1")) || !strings.Contains(tabs, m.theme.KeyStyle.Background(m.theme.ColorSelection).Render("3")) {
+	if !strings.Contains(tabs, m.theme.KeyStyle.Background(m.theme.Color(ui.RoleBar)).Render("1")) || !strings.Contains(tabs, m.theme.KeyStyle.Background(m.theme.Color(ui.RoleSelection)).Render("3")) {
 		t.Errorf("tab numbers are not styled as keys: %q", tabs)
 	}
 	if ansi.StringWidth(tabs) != 80 {
@@ -113,7 +113,7 @@ func TestTaskWithoutDetailsSaysHowToAddThem(t *testing.T) {
 
 func TestTaskDetailsShownOnDetailPage(t *testing.T) {
 	theme := ui.DefaultAppearance().Theme(ui.Terminal{})
-	if theme.TaskTitleStyle.GetForeground() != theme.ColorStrong {
+	if theme.TaskTitleStyle.GetForeground() != theme.Color(ui.RoleStrong) {
 		t.Fatal("task title is not styled with the white text color")
 	}
 	m := &model{theme: theme, tasks: taskSet{general: []store.Task{{Text: "Fix login redirect", Details: "When a session expires, return to the previous page.\n\n- Add a regression test"}}}}
@@ -255,7 +255,7 @@ func TestHeaderShowsRepositoryAndBranch(t *testing.T) {
 	if plain := ansi.Strip(header); ansi.StringWidth(header) != 80 || !strings.HasPrefix(plain, " 1 General") || !strings.HasSuffix(plain, "todo-cli  "+gitIcon+" feature/login  ") {
 		t.Fatalf("header = %q", plain)
 	}
-	if !strings.Contains(header, lipgloss.NewStyle().Foreground(m.theme.ColorGit).Background(m.theme.ColorBar).Render(gitIcon+" ")) {
+	if !strings.Contains(header, m.theme.Fg(ui.RoleGit).Background(m.theme.Color(ui.RoleBar)).Render(gitIcon+" ")) {
 		t.Fatalf("git icon is not coloured: %q", header)
 	}
 	m.currentBranch = strings.Repeat("b", 100)
@@ -401,7 +401,7 @@ func TestPriorityReadsFromShapeAsWellAsColour(t *testing.T) {
 	}
 	// The status bar names the priority in words, in its colour but not bold.
 	status := taskStatus(theme, store.Task{Text: "Urgent", Priority: store.PriorityHigh})
-	if ansi.Strip(status) != "Open  ·  High priority" || !strings.HasSuffix(status, lipgloss.NewStyle().Foreground(theme.ColorPriorityHigh).Render("High priority")) {
+	if ansi.Strip(status) != "Open  ·  High priority" || !strings.HasSuffix(status, theme.Fg(ui.RolePriorityHigh).Render("High priority")) {
 		t.Fatalf("status bar = %q", status)
 	}
 	if help := ansi.Strip(renderHelp(theme)); !regexp.MustCompile(`quit[ │]*\n[│ ]*\n[│ ]*Priority  ● high  ● medium  ● low`).MatchString(help) {
@@ -435,7 +435,7 @@ func TestStatusBarDescribesTheHighlightedRow(t *testing.T) {
 	if got := bottom(); got != "Done  ·  No priority" {
 		t.Fatalf("done task status = %q", got)
 	}
-	if task, _ := m.selectedTask(); !strings.HasPrefix(taskStatus(m.theme, task), lipgloss.NewStyle().Foreground(m.theme.ColorBranch).Render("Done")) {
+	if task, _ := m.selectedTask(); !strings.HasPrefix(taskStatus(m.theme, task), m.theme.Fg(ui.RoleBranch).Render("Done")) {
 		t.Fatalf("done task status isn't green: %q", taskStatus(m.theme, task))
 	}
 	m.focus = sourcePane

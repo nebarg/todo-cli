@@ -29,16 +29,16 @@ var (
 func TestThemeFollowsTerminalBackground(t *testing.T) {
 	appearance := ui.DefaultAppearance()
 	m := &model{appearance: appearance, theme: appearance.Theme(ui.Terminal{})}
-	dark := m.theme.ColorText
+	dark := m.theme.Color(ui.RoleText)
 	m.Update(tea.BackgroundColorMsg{Color: color.White})
-	if m.theme.ColorText == dark || m.theme.ColorStrong == color.Color(lipgloss.Color("#FFFFFF")) {
+	if m.theme.Color(ui.RoleText) == dark || m.theme.Color(ui.RoleStrong) == color.Color(lipgloss.Color("#FFFFFF")) {
 		t.Fatal("light background kept the dark palette")
 	}
-	if got := priorityStyle(m.theme, store.PriorityHigh).GetForeground(); got != m.theme.ColorPriorityHigh {
+	if got := priorityStyle(m.theme, store.PriorityHigh).GetForeground(); got != m.theme.Color(ui.RolePriorityHigh) {
 		t.Fatalf("priority style did not use the light palette: %v", got)
 	}
 	m.Update(tea.BackgroundColorMsg{Color: color.Black})
-	if m.theme.ColorText != dark {
+	if m.theme.Color(ui.RoleText) != dark {
 		t.Fatal("dark background did not restore the dark palette")
 	}
 }
@@ -58,13 +58,13 @@ func TestTaskFormRestylesWhenTheBackgroundChanges(t *testing.T) {
 			name      string
 			got, want color.Color
 		}{
-			{"title text", f.title.Styles().Focused.Text.GetForeground(), theme.ColorStrong},
-			{"title field", f.title.Styles().Focused.Base.GetBackground(), theme.ColorField},
-			{"title cursor", f.title.Styles().Cursor.Color, theme.ColorFocus},
-			{"details blurred text", f.details.Styles().Blurred.Text.GetForeground(), theme.ColorText},
-			{"scope text", f.scope.Styles().Focused.Text.GetForeground(), theme.ColorStrong},
-			{"scope placeholder", f.scope.Styles().Focused.Placeholder.GetForeground(), theme.ColorMuted},
-			{"scope cursor", f.scope.Styles().Cursor.Color, theme.ColorFocus},
+			{"title text", f.title.Styles().Focused.Text.GetForeground(), theme.Color(ui.RoleStrong)},
+			{"title field", f.title.Styles().Focused.Base.GetBackground(), theme.Color(ui.RoleField)},
+			{"title cursor", f.title.Styles().Cursor.Color, theme.Color(ui.RoleFocus)},
+			{"details blurred text", f.details.Styles().Blurred.Text.GetForeground(), theme.Color(ui.RoleText)},
+			{"scope text", f.scope.Styles().Focused.Text.GetForeground(), theme.Color(ui.RoleStrong)},
+			{"scope placeholder", f.scope.Styles().Focused.Placeholder.GetForeground(), theme.Color(ui.RoleMuted)},
+			{"scope cursor", f.scope.Styles().Cursor.Color, theme.Color(ui.RoleFocus)},
 		} {
 			if c.got != c.want {
 				t.Errorf("%s = %v, want %v", c.name, c.got, c.want)
@@ -77,7 +77,7 @@ func TestTaskFormRestylesWhenTheBackgroundChanges(t *testing.T) {
 	checkStyles(light)
 	// The field colour is one parameter of the escape sequences the form draws with.
 	field := func(theme ui.Theme) string {
-		return strings.TrimSuffix(strings.TrimPrefix(ansi.NewStyle().BackgroundColor(theme.ColorField).String(), "\x1b["), "m")
+		return strings.TrimSuffix(strings.TrimPrefix(ansi.NewStyle().BackgroundColor(theme.Color(ui.RoleField)).String(), "\x1b["), "m")
 	}
 	if view := m.View().Content; !strings.Contains(view, field(light)) || strings.Contains(view, field(dark)) {
 		t.Fatalf("the open form is not drawn on the light field colour: %q", view)
@@ -140,23 +140,23 @@ func TestViewsDrawTheThemesIcons(t *testing.T) {
 
 func TestAppearanceOutlastsABackgroundChange(t *testing.T) {
 	appearance := ui.DefaultAppearance()
-	appearance.Colors.PriorityHigh = ui.ColorPair{Light: lipgloss.Color("#010203"), Dark: lipgloss.Color("#040506")}
+	appearance.Colors[ui.RolePriorityHigh] = ui.ColorPair{Light: lipgloss.Color("#010203"), Dark: lipgloss.Color("#040506")}
 	appearance.Icons.Done = "√"
 	dashboard, err := New(filepath.Join(t.TempDir(), "todo.md"), project.Repo{}, testFiles(), appearance)
 	if err != nil {
 		t.Fatal(err)
 	}
 	m := dashboard.(*model)
-	if m.theme.ColorPriorityHigh != appearance.Colors.PriorityHigh.Dark || m.theme.Icons != appearance.Icons {
-		t.Fatalf("before the terminal reports its background, the theme = %v %+v", m.theme.ColorPriorityHigh, m.theme.Icons)
+	if m.theme.Color(ui.RolePriorityHigh) != appearance.Colors[ui.RolePriorityHigh].Dark || m.theme.Icons != appearance.Icons {
+		t.Fatalf("before the terminal reports its background, the theme = %v %+v", m.theme.Color(ui.RolePriorityHigh), m.theme.Icons)
 	}
 	for _, c := range []struct {
 		background color.Color
 		want       color.Color
-	}{{color.White, appearance.Colors.PriorityHigh.Light}, {color.Black, appearance.Colors.PriorityHigh.Dark}} {
+	}{{color.White, appearance.Colors[ui.RolePriorityHigh].Light}, {color.Black, appearance.Colors[ui.RolePriorityHigh].Dark}} {
 		m.Update(tea.BackgroundColorMsg{Color: c.background})
-		if m.theme.ColorPriorityHigh != c.want || m.theme.Icons != appearance.Icons {
-			t.Errorf("on %v, the theme = %v %+v, want %v %+v", c.background, m.theme.ColorPriorityHigh, m.theme.Icons, c.want, appearance.Icons)
+		if m.theme.Color(ui.RolePriorityHigh) != c.want || m.theme.Icons != appearance.Icons {
+			t.Errorf("on %v, the theme = %v %+v, want %v %+v", c.background, m.theme.Color(ui.RolePriorityHigh), m.theme.Icons, c.want, appearance.Icons)
 		}
 	}
 }

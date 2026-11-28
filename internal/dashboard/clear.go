@@ -234,8 +234,8 @@ func renderConfirmation(theme ui.Theme, title string, notes []string, action str
 	}
 	lines = append(lines, "", theme.RenderHints([]ui.KeyHint{{Key: "y", Label: action}, {Key: "esc", Label: "cancel"}}))
 	return lipgloss.NewStyle().Padding(0, 2).
-		Border(lipgloss.RoundedBorder()).BorderForeground(theme.ColorError).BorderBackground(theme.ColorModal).
-		Background(theme.ColorModal).Render(ui.OnBackground(strings.Join(lines, "\n"), theme.ColorModal))
+		Border(lipgloss.RoundedBorder()).BorderForeground(theme.Color(ui.RoleError)).BorderBackground(theme.Color(ui.RoleModal)).
+		Background(theme.Color(ui.RoleModal)).Render(ui.OnBackground(strings.Join(lines, "\n"), theme.Color(ui.RoleModal)))
 }
 
 // emptiedGroups says which categories and branches removal leaves with

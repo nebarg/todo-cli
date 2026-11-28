@@ -39,7 +39,7 @@ func (t Theme) Inline(text string, style lipgloss.Style) string {
 // row it takes the selection's lighter grey, which stays readable there.
 func (t Theme) struck(style lipgloss.Style) lipgloss.Style {
 	grey := t.MutedStyle.GetForeground()
-	if style.GetBackground() == t.ColorSelection {
+	if style.GetBackground() == t.Color(RoleSelection) {
 		grey = t.SelectedDoneStyle.GetForeground()
 	}
 	return style.Foreground(grey).Strikethrough(true)
@@ -48,12 +48,12 @@ func (t Theme) struck(style lipgloss.Style) lipgloss.Style {
 // code draws a code span in its own colour, padded on the field colour like a
 // key cap. Text greyed out, as a done task's or struck text is, stays grey.
 func (t Theme) code(style lipgloss.Style) lipgloss.Style {
-	style = style.Background(t.ColorField)
+	style = style.Background(t.Color(RoleField))
 	switch style.GetForeground() {
 	case t.MutedStyle.GetForeground(), t.SelectedDoneStyle.GetForeground():
 		return style
 	}
-	return style.Foreground(t.ColorCode)
+	return style.Foreground(t.Color(RoleCode))
 }
 
 // MarkdownLines draws each line of a Markdown text with Inline, except in

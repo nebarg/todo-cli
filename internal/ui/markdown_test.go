@@ -106,10 +106,10 @@ func TestMarkersOutsideMarkdownStayAsWritten(t *testing.T) {
 
 func TestInlineDrawsSpansInTheBaseStyle(t *testing.T) {
 	theme := DefaultAppearance().Theme(Terminal{})
-	base := lipgloss.NewStyle().Foreground(theme.ColorStrong).Background(theme.ColorSelection)
+	base := theme.Fg(RoleStrong).Background(theme.Color(RoleSelection))
 	got := theme.Inline("Fix **login** in `auth.go` *soon* ~~or not~~", base)
 	want := base.Render("Fix ") + base.Bold(true).Render("login") + base.Render(" in ") +
-		base.Background(theme.ColorField).Foreground(theme.ColorCode).Render(" auth.go ") + base.Render(" ") + base.Italic(true).Render("soon") +
+		base.Background(theme.Color(RoleField)).Foreground(theme.Color(RoleCode)).Render(" auth.go ") + base.Render(" ") + base.Italic(true).Render("soon") +
 		base.Render(" ") + base.Foreground(theme.SelectedDoneStyle.GetForeground()).Strikethrough(true).Render("or not")
 	if got != want {
 		t.Errorf("Inline drew\n%q\nwant\n%q", got, want)
@@ -122,13 +122,13 @@ func TestInlineDrawsSpansInTheBaseStyle(t *testing.T) {
 func TestStruckTextIsGreyedOut(t *testing.T) {
 	for _, dark := range []bool{true, false} {
 		theme := DefaultAppearance().Theme(Terminal{Light: !dark})
-		for _, base := range []lipgloss.Style{theme.TaskTitleStyle, lipgloss.NewStyle().Foreground(theme.ColorStrong), lipgloss.NewStyle()} {
-			want := base.Foreground(theme.ColorMuted).Strikethrough(true).Render("gone")
+		for _, base := range []lipgloss.Style{theme.TaskTitleStyle, theme.Fg(RoleStrong), lipgloss.NewStyle()} {
+			want := base.Foreground(theme.Color(RoleMuted)).Strikethrough(true).Render("gone")
 			if got := theme.Inline("~~gone~~", base); got != want {
 				t.Errorf("dark %v: struck text = %q, want %q", dark, got, want)
 			}
 		}
-		selected := lipgloss.NewStyle().Foreground(theme.ColorStrong).Background(theme.ColorSelection)
+		selected := theme.Fg(RoleStrong).Background(theme.Color(RoleSelection))
 		want := theme.SelectedDoneStyle.Strikethrough(true).Render("gone")
 		if got := theme.Inline("~~gone~~", selected); got != want {
 			t.Errorf("dark %v: selected struck text = %q, want %q", dark, got, want)
@@ -140,13 +140,13 @@ func TestGreyedOutCodeStaysGrey(t *testing.T) {
 	for _, dark := range []bool{true, false} {
 		theme := DefaultAppearance().Theme(Terminal{Light: !dark})
 		for _, base := range []lipgloss.Style{theme.MutedStyle, theme.SelectedDoneStyle} {
-			want := base.Background(theme.ColorField).Render(" go test ")
+			want := base.Background(theme.Color(RoleField)).Render(" go test ")
 			if got := theme.Inline("`go test`", base); got != want {
 				t.Errorf("dark %v: done task's code = %q, want %q", dark, got, want)
 			}
 		}
 		grey := theme.MutedStyle.GetForeground()
-		want := lipgloss.NewStyle().Foreground(grey).Strikethrough(true).Background(theme.ColorField).Render(" go test ")
+		want := lipgloss.NewStyle().Foreground(grey).Strikethrough(true).Background(theme.Color(RoleField)).Render(" go test ")
 		if got := theme.Inline("~~`go test`~~", lipgloss.NewStyle()); got != want {
 			t.Errorf("dark %v: struck code = %q, want %q", dark, got, want)
 		}

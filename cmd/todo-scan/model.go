@@ -113,19 +113,19 @@ func (m *model) View() tea.View {
 // renderHeader names the app and the directory on the left, shortening
 // the directory from the left, and the number of TODOs on the right.
 func (m *model) renderHeader(width int) string {
-	bar := lipgloss.NewStyle().Background(m.theme.ColorBar)
-	title := m.theme.TitleStyle.Background(m.theme.ColorBar).Render(" todo-scan ")
+	bar := lipgloss.NewStyle().Background(m.theme.Color(ui.RoleBar))
+	title := m.theme.TitleStyle.Background(m.theme.Color(ui.RoleBar)).Render(" todo-scan ")
 	count := countTodos(m.files.Total(), m.levelled)
 	if m.files.Loading() {
 		count = "scanning…"
 	}
-	count = bar.Foreground(m.theme.ColorMuted).Render(count + " ")
+	count = bar.Foreground(m.theme.Color(ui.RoleMuted)).Render(count + " ")
 	room := max(0, width-ansi.StringWidth(title)-ansi.StringWidth(count)-3)
 	dir := ui.CleanDisplay(displayDir(m.dir))
 	if ansi.StringWidth(dir) > room {
 		dir = "…" + ansi.TruncateLeft(dir, ansi.StringWidth(dir)-room+1, "")
 	}
-	left := title + bar.Foreground(m.theme.ColorText).Render(" "+dir)
+	left := title + bar.Foreground(m.theme.Color(ui.RoleText)).Render(" "+dir)
 	gap := bar.Render(strings.Repeat(" ", max(0, width-ansi.StringWidth(left)-ansi.StringWidth(count))))
 	return left + gap + count
 }

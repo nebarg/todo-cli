@@ -174,7 +174,7 @@ func TestTheBrowserFollowsTheTerminalsBackground(t *testing.T) {
 	m := scannedModel(t)
 	// The panel of the browser is the only thing drawn in the border colour.
 	border := func(dark bool) string {
-		return ansi.NewStyle().ForegroundColor(ui.DefaultAppearance().Theme(ui.Terminal{Light: !dark}).ColorBorder).String() + "╭"
+		return ansi.NewStyle().ForegroundColor(ui.DefaultAppearance().Theme(ui.Terminal{Light: !dark}).Color(ui.RoleBorder)).String() + "╭"
 	}
 	if view := m.View().Content; !strings.Contains(view, border(true)) {
 		t.Fatalf("the browser is not drawn in the dark theme at first: %q", view)
@@ -195,18 +195,18 @@ func TestTheBrowserDrawsTheSelectionWithoutColor(t *testing.T) {
 
 func TestAppearanceOutlastsABackgroundChange(t *testing.T) {
 	appearance := ui.DefaultAppearance()
-	appearance.Colors.Bar = ui.ColorPair{Light: lipgloss.Color("#010203"), Dark: lipgloss.Color("#040506")}
+	appearance.Colors[ui.RoleBar] = ui.ColorPair{Light: lipgloss.Color("#010203"), Dark: lipgloss.Color("#040506")}
 	appearance.Icons.Group = "»"
 	m := newModel(t.TempDir(), scan.Exclude{}, nil, appearance)
 	for _, c := range []struct {
 		background color.Color
 		want       color.Color
-	}{{nil, appearance.Colors.Bar.Dark}, {color.White, appearance.Colors.Bar.Light}, {color.Black, appearance.Colors.Bar.Dark}} {
+	}{{nil, appearance.Colors[ui.RoleBar].Dark}, {color.White, appearance.Colors[ui.RoleBar].Light}, {color.Black, appearance.Colors[ui.RoleBar].Dark}} {
 		if c.background != nil {
 			m.Update(tea.BackgroundColorMsg{Color: c.background})
 		}
-		if m.theme.ColorBar != c.want || m.theme.Icons != appearance.Icons {
-			t.Errorf("on %v, the theme = %v %+v, want %v %+v", c.background, m.theme.ColorBar, m.theme.Icons, c.want, appearance.Icons)
+		if m.theme.Color(ui.RoleBar) != c.want || m.theme.Icons != appearance.Icons {
+			t.Errorf("on %v, the theme = %v %+v, want %v %+v", c.background, m.theme.Color(ui.RoleBar), m.theme.Icons, c.want, appearance.Icons)
 		}
 	}
 }

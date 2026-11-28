@@ -92,7 +92,7 @@ func (m *model) renderHeader(width int) string {
 	project := m.renderProject(width - ansi.StringWidth(tabs) - 1)
 	tabs = ansi.Truncate(tabs, width-ansi.StringWidth(project), "…")
 	gap := strings.Repeat(" ", max(0, width-ansi.StringWidth(tabs)-ansi.StringWidth(project)))
-	return tabs + lipgloss.NewStyle().Background(m.theme.ColorBar).Render(gap) + project
+	return tabs + lipgloss.NewStyle().Background(m.theme.Color(ui.RoleBar)).Render(gap) + project
 }
 
 // renderProject shows the repository and branch in at most width cells,
@@ -102,7 +102,7 @@ func (m *model) renderProject(width int) string {
 	if m.currentBranch == "" {
 		return ""
 	}
-	bar := lipgloss.NewStyle().Background(m.theme.ColorBar)
+	bar := lipgloss.NewStyle().Background(m.theme.Color(ui.RoleBar))
 	icon := m.theme.Icons.Git + " "
 	repo := ""
 	if m.project.Root != "" {
@@ -116,14 +116,14 @@ func (m *model) renderProject(width int) string {
 	if branchWidth < min(minBranch, ansi.StringWidth(m.currentBranch)) {
 		return ""
 	}
-	return bar.Foreground(m.theme.ColorText).Render(repo) + bar.Foreground(m.theme.ColorGit).Render(icon) +
-		bar.Foreground(m.theme.ColorBranch).Render(ansi.Truncate(m.currentBranch, branchWidth, "…")+"  ")
+	return bar.Foreground(m.theme.Color(ui.RoleText)).Render(repo) + bar.Foreground(m.theme.Color(ui.RoleGit)).Render(icon) +
+		bar.Foreground(m.theme.Color(ui.RoleBranch)).Render(ansi.Truncate(m.currentBranch, branchWidth, "…")+"  ")
 }
 
 func (m *model) renderTabs() string {
-	nameStyle := lipgloss.NewStyle().Foreground(m.theme.ColorMuted).Background(m.theme.ColorBar)
-	barKeyStyle := m.theme.KeyStyle.Background(m.theme.ColorBar)
-	gapStyle := lipgloss.NewStyle().Background(m.theme.ColorBar)
+	nameStyle := m.theme.Fg(ui.RoleMuted).Background(m.theme.Color(ui.RoleBar))
+	barKeyStyle := m.theme.KeyStyle.Background(m.theme.Color(ui.RoleBar))
+	gapStyle := lipgloss.NewStyle().Background(m.theme.Color(ui.RoleBar))
 	items := []struct {
 		key   string
 		name  string
@@ -359,9 +359,9 @@ func (m *model) taskList() ([]navigationRow, int) {
 // green, or Open.
 func completionStatus(theme ui.Theme, done bool) string {
 	if done {
-		return lipgloss.NewStyle().Foreground(theme.ColorBranch).Render("Done")
+		return theme.Fg(ui.RoleBranch).Render("Done")
 	}
-	return lipgloss.NewStyle().Foreground(theme.ColorText).Render("Open")
+	return theme.Fg(ui.RoleText).Render("Open")
 }
 
 func taskStatus(theme ui.Theme, t store.Task) string {
@@ -464,15 +464,15 @@ func renderGroupRow(theme ui.Theme, item navigationRow, width int, selected, cur
 	switch {
 	case item.missingGitBranch:
 		row.Marker, row.Note = theme.Icons.Warning+" ", "not in Git"
-		row.NameStyle = lipgloss.NewStyle().Foreground(theme.ColorError)
+		row.NameStyle = theme.Fg(ui.RoleError)
 		row.NoteStyle = row.NameStyle.Italic(true)
 		row.KeepColour = item.kind == rowBranch
 	case current:
 		row.Note = "current"
-		row.NameStyle = lipgloss.NewStyle().Foreground(theme.ColorBranch)
+		row.NameStyle = theme.Fg(ui.RoleBranch)
 		row.KeepColour = item.kind == rowBranch
 	case item.kind == rowCategory:
-		row.NameStyle = lipgloss.NewStyle().Foreground(theme.ColorCategory)
+		row.NameStyle = theme.Fg(ui.RoleCategory)
 	}
 	return row.Render(theme, width, selected)
 }
@@ -556,7 +556,7 @@ type taskRow struct {
 // muted text instead of its mark.
 func (r taskRow) Render(theme ui.Theme, width int, selected bool) string {
 	mark, markStyle := r.mark, r.markStyle
-	textStyle := lipgloss.NewStyle().Foreground(theme.ColorStrong)
+	textStyle := theme.Fg(ui.RoleStrong)
 	switch {
 	case r.done:
 		mark, markStyle, textStyle = theme.Icons.Done, theme.MutedStyle, theme.MutedStyle
@@ -620,7 +620,7 @@ func (m *model) detailBottom() int {
 // are labelled as in the task form. A README task leaves out an empty section,
 // as the README is edited in an editor.
 func (m *model) taskDetails(width int) []string {
-	taskStyle := lipgloss.NewStyle().Foreground(m.theme.ColorFocus)
+	taskStyle := m.theme.Fg(ui.RoleFocus)
 	if readme, ok := m.selectedReadmeTask(); ok {
 		result := section("Task", taskStyle, []string{m.theme.LeveledTitle(m.theme.Inline(readme.Text, m.theme.TaskTitleStyle), readme.Level)}, width)
 		if readme.Details != "" {

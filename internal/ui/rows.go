@@ -26,7 +26,7 @@ func (g GroupRow) Render(theme Theme, width int, selected bool) string {
 	countStyle, fillStyle := theme.MutedStyle, lipgloss.NewStyle()
 	if selected {
 		if !g.KeepColour {
-			nameStyle = nameStyle.Foreground(theme.ColorStrong)
+			nameStyle = nameStyle.Foreground(theme.Color(RoleStrong))
 		}
 		nameStyle = theme.Selected(nameStyle)
 		noteStyle = theme.Selected(noteStyle)
@@ -49,9 +49,9 @@ func (t Theme) LevelMark(l string) (string, lipgloss.Style) {
 	case l == "":
 		return t.Icons.NoLevel, t.MutedStyle
 	case level.Zeros(l):
-		return LevelLabel(l), lipgloss.NewStyle().Foreground(t.ColorPriorityHigh)
+		return LevelLabel(l), t.Fg(RolePriorityHigh)
 	}
-	return LevelLabel(l), lipgloss.NewStyle().Foreground(t.ColorPriorityMedium)
+	return LevelLabel(l), t.Fg(RolePriorityMedium)
 }
 
 // LevelLabel keeps a level short: four or more zeros are written as 0x4 up

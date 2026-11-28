@@ -118,7 +118,7 @@ func firstTodoAfterGroups(rows []row) int {
 func groupRow(theme ui.Theme, r row) ui.GroupRow {
 	return ui.GroupRow{
 		Marker: theme.Icons.Group + " ", Name: r.category, Count: fmt.Sprint(r.count),
-		NameStyle: lipgloss.NewStyle().Foreground(theme.ColorCategory),
+		NameStyle: theme.Fg(ui.RoleCategory),
 	}
 }
 
@@ -132,7 +132,7 @@ func todoRow(theme ui.Theme, item scan.Match, width, levelWidth int, selected bo
 	if levelWidth > 0 {
 		level += strings.Repeat(" ", levelWidth-ansi.StringWidth(level)+1)
 	}
-	note := lipgloss.NewStyle().Foreground(theme.ColorStrong)
+	note := theme.Fg(ui.RoleStrong)
 	file := theme.MutedStyle
 	gap := "  "
 	if selected {

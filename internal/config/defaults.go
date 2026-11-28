@@ -37,8 +37,8 @@ func Defaults() string {
 	defaults := ui.DefaultAppearance()
 	var b strings.Builder
 	b.WriteString(defaultsHeader)
-	for _, key := range colorKeys {
-		fmt.Fprintf(&b, "\n# %s\n%s = %s\n", key.about, key.name, formatPair(*key.field(&defaults.Colors)))
+	for r := range ui.RoleCount {
+		fmt.Fprintf(&b, "\n# %s\n%s = %s\n", r.About(), r, formatPair(defaults.Colors[r]))
 	}
 	b.WriteString(iconsHeader)
 	fmt.Fprintf(&b, "%s = %s\n", iconsKey, defaultIconSet)

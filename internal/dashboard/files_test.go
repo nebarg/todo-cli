@@ -52,7 +52,7 @@ func TestFilesTabFollowsTheTerminalsBackground(t *testing.T) {
 	m := filesModel(t, "urgent")
 	// The Files tab's panel is the only thing drawn in the border colour.
 	border := func(dark bool) string {
-		return ansi.NewStyle().ForegroundColor(ui.DefaultAppearance().Theme(ui.Terminal{Light: !dark}).ColorBorder).String() + "╭"
+		return ansi.NewStyle().ForegroundColor(ui.DefaultAppearance().Theme(ui.Terminal{Light: !dark}).Color(ui.RoleBorder)).String() + "╭"
 	}
 	if view := m.View().Content; !strings.Contains(view, border(true)) {
 		t.Fatalf("the Files tab is not drawn in the dark theme at first: %q", view)

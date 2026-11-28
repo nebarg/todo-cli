@@ -31,7 +31,7 @@ func load(t *testing.T, content string) ui.Appearance {
 }
 
 func TestColourSettings(t *testing.T) {
-	def := ui.DefaultAppearance().Colors.PriorityHigh
+	def := ui.DefaultAppearance().Colors[ui.RolePriorityHigh]
 	red, blue := lipgloss.Color("#FF0000"), lipgloss.Color("#0000FF")
 	for _, c := range []struct {
 		name, content string
@@ -52,34 +52,24 @@ func TestColourSettings(t *testing.T) {
 		{"comments, blank lines, CRLF and a BOM", "\uFEFF# a comment\r\n\r\n   # indented\r\npriority-high = #FF0000\r\n", ui.ColorPair{Light: red, Dark: red}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if got := load(t, c.content).Colors.PriorityHigh; got != c.want {
+			if got := load(t, c.content).Colors[ui.RolePriorityHigh]; got != c.want {
 				t.Errorf("priority-high = %+v, want %+v", got, c.want)
 			}
 		})
 	}
 }
 
-func TestEveryColourHasAKey(t *testing.T) {
+func TestEveryColourHasItsOwnKey(t *testing.T) {
 	var content strings.Builder
-	for i, key := range colorKeys {
-		content.WriteString(key.name + " = " + strconv.Itoa(i) + "\n")
+	for r := range ui.RoleCount {
+		content.WriteString(r.String() + " = " + strconv.Itoa(int(r)) + "\n")
 	}
-	colors := reflect.ValueOf(load(t, content.String()).Colors)
-	if colors.NumField() != len(colorKeys) {
-		t.Fatalf("Palette has %d colours but there are %d keys", colors.NumField(), len(colorKeys))
-	}
-	defaults := reflect.ValueOf(ui.DefaultAppearance().Colors)
-	seen := map[ui.ColorPair]string{}
-	for i := range colors.NumField() {
-		name := colors.Type().Field(i).Name
-		pair := colors.Field(i).Interface().(ui.ColorPair)
-		if pair == defaults.Field(i).Interface() {
-			t.Errorf("no key sets Palette.%s", name)
+	colors := load(t, content.String()).Colors
+	for r := range ui.RoleCount {
+		c := lipgloss.Color(strconv.Itoa(int(r)))
+		if want := (ui.ColorPair{Light: c, Dark: c}); colors[r] != want {
+			t.Errorf("%s = %+v, want %+v", r, colors[r], want)
 		}
-		if other, ok := seen[pair]; ok {
-			t.Errorf("Palette.%s and Palette.%s are set by the same key", name, other)
-		}
-		seen[pair] = name
 	}
 }
 
@@ -211,9 +201,9 @@ func TestDefaultsReadBackAsTheDefaults(t *testing.T) {
 	if a := load(t, defaults); a != ui.DefaultAppearance() {
 		t.Fatalf("the defaults read back as %+v", a)
 	}
-	for _, key := range colorKeys {
-		if !strings.Contains(defaults, "\n"+key.name+" = ") {
-			t.Errorf("the defaults don't set %s", key.name)
+	for r := range ui.RoleCount {
+		if !strings.Contains(defaults, "\n"+r.String()+" = ") {
+			t.Errorf("the defaults don't set %s", r)
 		}
 	}
 	for _, key := range iconKeys {
