@@ -38,6 +38,7 @@ const tabCount = detailPane
 type model struct {
 	file             string
 	project          project.Repo
+	currentBranch    string // the branch Git had checked out when the dashboard last took the project's state
 	tasks            taskSet
 	all              *allTasksView // nil unless the All tasks view is open
 	general          groupList
@@ -79,7 +80,9 @@ func newModel(file string, repo project.Repo, files filesui.Model) (*model, erro
 	m := &model{file: file, project: repo, appearance: appearance, theme: appearance.Theme(true), width: 100, height: 30, files: files, mac: runtime.GOOS == "darwin"}
 	m.layoutFiles()
 	// Before the dashboard is drawn, Git is asked directly.
-	m.setBranches(branchState(repo))
+	state := branchState(repo)
+	m.currentBranch = state.current
+	m.setBranches(state)
 	if err := m.readTasks(true, nil); err != nil {
 		return nil, err
 	}
@@ -543,10 +546,10 @@ func reloadProject() tea.Cmd {
 // showing the current branch and Git has since switched, it follows to the
 // new current branch, as at startup; a branch opened by hand stays open.
 func (m *model) setProject(msg projectStateMsg) {
-	previous := m.project.Branch
-	m.project = msg.project
+	previous := m.currentBranch
+	m.project, m.currentBranch = msg.project, msg.branches.current
 	m.setBranches(msg.branches)
-	if m.project.Branch != previous && previous != "" && m.branch.open == branchGroup(previous) {
+	if m.currentBranch != previous && previous != "" && m.branch.open == branchGroup(previous) {
 		m.branch.leave()
 		if m.focus == detailPane && m.detailFrom == branchPane {
 			m.focus = branchPane

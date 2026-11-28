@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/nebarg/todo-cli/internal/filesui"
 	"github.com/nebarg/todo-cli/internal/project"
+	"github.com/nebarg/todo-cli/internal/project/projecttest"
 	"github.com/nebarg/todo-cli/internal/scan"
 	"github.com/nebarg/todo-cli/internal/store"
 	"github.com/nebarg/todo-cli/internal/ui"
@@ -351,12 +352,13 @@ func TestPriorityChangeKeepsMovedTaskSelected(t *testing.T) {
 }
 
 func TestPriorityChangeKeepsMovedBranchTaskSelected(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "todo.md")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todo.md")
 	content := "# Branches\n\n## main\n\n- [ ] Existing high !high\n\n- [ ] Moved task\n"
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
 		t.Fatal(err)
 	}
-	m, err := newModel(path, project.Repo{Branch: "main"}, testFiles())
+	m, err := newModel(path, projecttest.Repo(t, dir, "main"), testFiles())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -15,11 +15,10 @@ import (
 	"time"
 )
 
-// Repo is the Git repository a command runs in: its root and its current
-// branch. The zero Repo is outside Git.
+// Repo is the Git repository a command runs in, named by its root. The zero
+// Repo is outside Git.
 type Repo struct {
-	Root   string
-	Branch string
+	Root string
 }
 
 // Current is the Repo the working directory is in.
@@ -32,8 +31,7 @@ func Current() Repo {
 	if err != nil {
 		return Repo{}
 	}
-	branch, _ := gitOutput(root, "branch", "--show-current")
-	return Repo{Root: root, Branch: branch}
+	return Repo{Root: root}
 }
 
 // CurrentBranch asks Git for the current branch, which is empty outside Git

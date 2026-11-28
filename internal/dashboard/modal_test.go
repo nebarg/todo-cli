@@ -229,6 +229,7 @@ func TestAddFormCreatesCategoryAndMarkdownBranch(t *testing.T) {
 		t.Fatalf("new category was not created and opened: %+v", m.rows(generalPane))
 	}
 	m.project = projecttest.Repo(t, filepath.Dir(path), "feature/new", "feature/index")
+	m.currentBranch = "feature/new"
 	updated, _ = m.Update(tea.KeyPressMsg{Code: '2', Text: "2"})
 	m = updated.(*model)
 	updated, _ = m.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
@@ -436,7 +437,7 @@ func TestEditFormStaysOpenWhenGitNoLongerHasTheBranch(t *testing.T) {
 }
 
 func TestGitAnswerUpdatesAnOpenBranchForm(t *testing.T) {
-	m := &model{project: project.Repo{Branch: "main"}, theme: ui.DefaultAppearance().Theme(true), localBranches: []string{"feature/b", "main"}, width: 100, height: 30}
+	m := &model{currentBranch: "main", theme: ui.DefaultAppearance().Theme(true), localBranches: []string{"feature/b", "main"}, width: 100, height: 30}
 	m.startTaskModal(modalAddBranch)
 	f := form(t, m)
 	f.scope.SetValue("feature")
@@ -498,7 +499,7 @@ func TestBranchPickerTakesABranchNotInGit(t *testing.T) {
 }
 
 func TestAcceptingANewBranchKeepsItChosen(t *testing.T) {
-	m := &model{project: project.Repo{Branch: "main"}, theme: ui.DefaultAppearance().Theme(true), localBranches: []string{"feature/login", "main"}, width: 100, height: 30}
+	m := &model{currentBranch: "main", theme: ui.DefaultAppearance().Theme(true), localBranches: []string{"feature/login", "main"}, width: 100, height: 30}
 	m.startTaskModal(modalAddBranch)
 	f := form(t, m)
 	f.scope.SetValue("login")
@@ -827,7 +828,8 @@ func TestTaskModalFieldsAndFocus(t *testing.T) {
 }
 
 func TestBranchFieldHintsDescribePicker(t *testing.T) {
-	m, err := newModel(filepath.Join(t.TempDir(), "todo.md"), project.Repo{Branch: "main"}, testFiles())
+	dir := t.TempDir()
+	m, err := newModel(filepath.Join(dir, "todo.md"), projecttest.Repo(t, dir, "main"), testFiles())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1023,7 +1025,8 @@ func TestTextReplacesAPrefilledBranchButOtherKeysEditIt(t *testing.T) {
 		{"backspace, then typing", []tea.Msg{backspace, n}, "main"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			m, err := newModel(filepath.Join(t.TempDir(), "todo.md"), project.Repo{Branch: "main"}, testFiles())
+			dir := t.TempDir()
+			m, err := newModel(filepath.Join(dir, "todo.md"), projecttest.Repo(t, dir, "main"), testFiles())
 			if err != nil {
 				t.Fatal(err)
 			}

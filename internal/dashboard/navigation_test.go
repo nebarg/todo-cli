@@ -110,12 +110,13 @@ func TestBranchesOutsideGitAreNotMarkedMissing(t *testing.T) {
 }
 
 func TestCategoriesAndBranchesDrillDown(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "todo.md")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todo.md")
 	content := "- [ ] Uncategorised\n\n# auth\n\n- [ ] Login task\n\n# tests\n\n- [ ] Another test\n\n# Branches\n\n## feature/login\n\n- [ ] Branch login\n\n## fix/api\n\n- [ ] Branch API\n"
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
 		t.Fatal(err)
 	}
-	m, err := newModel(path, project.Repo{Branch: "fix/api"}, testFiles())
+	m, err := newModel(path, projecttest.Repo(t, dir, "fix/api", "feature/login"), testFiles())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -377,12 +378,13 @@ func TestPressingATabAgainReturnsToItsTopLevel(t *testing.T) {
 }
 
 func TestTwoTogglesBetweenBranchListAndCurrentBranch(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "todo.md")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todo.md")
 	content := "- [ ] General task\n\n# Branches\n\n## feature/other\n\n- [ ] Other task\n\n## main\n\n- [ ] Main task\n"
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
 		t.Fatal(err)
 	}
-	m, err := newModel(path, project.Repo{Branch: "main"}, testFiles())
+	m, err := newModel(path, projecttest.Repo(t, dir, "main", "feature/other"), testFiles())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -412,7 +414,7 @@ func TestTwoTogglesBetweenBranchListAndCurrentBranch(t *testing.T) {
 		t.Fatal("leaving a branch lost its row")
 	}
 
-	m, err = newModel(path, project.Repo{Branch: "fix/none"}, testFiles())
+	m, err = newModel(path, projecttest.Repo(t, t.TempDir(), "fix/none", "feature/other", "main"), testFiles())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -488,8 +490,8 @@ func TestReloadFollowsASwitchedGitBranch(t *testing.T) {
 		m = press(m, "right") // details of the old branch's task
 		checkout(t, dir, "feature/x")
 		m = pressAndRun(t, m, "r")
-		if m.project.Branch != "feature/x" || m.branch.open.name != "feature/x" || m.focus != branchPane {
-			t.Fatalf("after switching: branch %q, open %q, focus %v", m.project.Branch, m.branch.open.name, m.focus)
+		if m.currentBranch != "feature/x" || m.branch.open.name != "feature/x" || m.focus != branchPane {
+			t.Fatalf("after switching: branch %q, open %q, focus %v", m.currentBranch, m.branch.open.name, m.focus)
 		}
 	})
 	t.Run("keeps a branch opened by hand", func(t *testing.T) {
@@ -510,7 +512,7 @@ func TestReloadFollowsASwitchedGitBranch(t *testing.T) {
 		m, dir := setup(t)
 		checkout(t, dir, "feature/empty")
 		m = pressAndRun(t, m, "r")
-		if m.project.Branch != "feature/empty" || m.branch.open.name != "" {
+		if m.currentBranch != "feature/empty" || m.branch.open.name != "" {
 			t.Fatalf("after switching to a branch without tasks: open %q", m.branch.open.name)
 		}
 	})

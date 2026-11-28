@@ -99,7 +99,7 @@ func (m *model) renderHeader(width int) string {
 // dropping the repository name before shortening the branch below minBranch.
 func (m *model) renderProject(width int) string {
 	const minBranch = 8
-	if m.project.Branch == "" {
+	if m.currentBranch == "" {
 		return ""
 	}
 	bar := lipgloss.NewStyle().Background(m.theme.ColorBar)
@@ -109,15 +109,15 @@ func (m *model) renderProject(width int) string {
 		repo = ui.CleanDisplay(filepath.Base(m.project.Root)) + "  "
 	}
 	fixed := ansi.StringWidth(icon) + 2
-	if width-fixed-ansi.StringWidth(repo) < min(minBranch, ansi.StringWidth(m.project.Branch)) {
+	if width-fixed-ansi.StringWidth(repo) < min(minBranch, ansi.StringWidth(m.currentBranch)) {
 		repo = ""
 	}
 	branchWidth := width - fixed - ansi.StringWidth(repo)
-	if branchWidth < min(minBranch, ansi.StringWidth(m.project.Branch)) {
+	if branchWidth < min(minBranch, ansi.StringWidth(m.currentBranch)) {
 		return ""
 	}
 	return bar.Foreground(m.theme.ColorText).Render(repo) + bar.Foreground(m.theme.ColorGit).Render(icon) +
-		bar.Foreground(m.theme.ColorBranch).Render(ansi.Truncate(m.project.Branch, branchWidth, "…")+"  ")
+		bar.Foreground(m.theme.ColorBranch).Render(ansi.Truncate(m.currentBranch, branchWidth, "…")+"  ")
 }
 
 func (m *model) renderTabs() string {
@@ -430,7 +430,7 @@ func (m *model) renderNavigationPane(rows []navigationRow, cursor int, kind pane
 		case rowReadmeTask:
 			lines = append(lines, renderReadmeTaskRow(m.theme, item, innerWidth, levelWidth, selected))
 		default:
-			lines = append(lines, renderGroupRow(m.theme, item, innerWidth, selected, item.kind == rowBranch && item.name == m.project.Branch))
+			lines = append(lines, renderGroupRow(m.theme, item, innerWidth, selected, item.kind == rowBranch && item.name == m.currentBranch))
 		}
 	}
 	return m.renderPanel(width, height, lines)

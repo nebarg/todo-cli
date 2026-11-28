@@ -13,18 +13,20 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/nebarg/todo-cli/internal/filesui"
 	"github.com/nebarg/todo-cli/internal/project"
+	"github.com/nebarg/todo-cli/internal/project/projecttest"
 	"github.com/nebarg/todo-cli/internal/scan"
 	"github.com/nebarg/todo-cli/internal/store"
 	"github.com/nebarg/todo-cli/internal/ui"
 )
 
 func TestDashboardFitsTerminal(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "todo.md")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todo.md")
 	content := "- [ ] Fix failing tests\n\n# Branches\n\n## feature/login\n\n- [ ] Add login check\n"
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
 		t.Fatal(err)
 	}
-	m, err := newModel(path, project.Repo{Root: filepath.Dir(path), Branch: "feature/login"}, testFiles())
+	m, err := newModel(path, projecttest.Repo(t, dir, "feature/login"), testFiles())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,24 +198,26 @@ func TestTaskRowsColourPriorityOnTheBullet(t *testing.T) {
 }
 
 func TestTaskCountsIncludeCategoriesAndBranches(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "todo.md")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "todo.md")
 	content := "- [x] Generic done\n- [ ] Generic open\n\n# Docs\n\n- [x] Documented\n- [ ] Needs docs\n\n# Branches\n\n## main\n\n- [x] Branch done\n- [ ] Branch open\n"
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
 		t.Fatal(err)
 	}
-	m, err := newModel(path, project.Repo{Branch: "main"}, testFiles())
+	m, err := newModel(path, projecttest.Repo(t, dir, "main"), testFiles())
 	if err != nil {
 		t.Fatal(err)
 	}
+	m.project = project.Repo{} // the header names the repository when it has a root
 	m.files.Update(filesui.ScannedMsg{})
 	if header := ansi.Strip(m.renderHeader(100)); !strings.HasSuffix(header, " "+gitIcon+" main  ") || strings.Contains(header, "To Do") || strings.Contains(header, ".") {
 		t.Fatalf("header without a repository root = %q", header)
 	}
-	m.project.Branch = ""
+	m.currentBranch = ""
 	if header := ansi.Strip(m.renderHeader(100)); ansi.StringWidth(header) != 100 || !strings.HasSuffix(strings.TrimRight(header, " "), "3 Files 0") || strings.Contains(header, gitIcon) {
 		t.Fatalf("header outside Git = %q", header)
 	}
-	m.project.Branch = "main"
+	m.currentBranch = "main"
 	if tabs := ansi.Strip(m.renderHeader(100)); !strings.Contains(tabs, " 1 General 2/4 ") || !strings.Contains(tabs, " 2 Branches 1/2 ") || !strings.Contains(tabs, " 3 Files 0 ") {
 		t.Fatalf("tab counts = %q", tabs)
 	}
@@ -246,7 +250,7 @@ func TestTaskCountsIncludeCategoriesAndBranches(t *testing.T) {
 }
 
 func TestHeaderShowsRepositoryAndBranch(t *testing.T) {
-	m := &model{project: project.Repo{Root: "/src/todo-cli", Branch: "feature/login"}, theme: ui.DefaultAppearance().Theme(true)}
+	m := &model{project: project.Repo{Root: "/src/todo-cli"}, currentBranch: "feature/login", theme: ui.DefaultAppearance().Theme(true)}
 	header := m.renderHeader(80)
 	if plain := ansi.Strip(header); ansi.StringWidth(header) != 80 || !strings.HasPrefix(plain, " 1 General") || !strings.HasSuffix(plain, "todo-cli  "+gitIcon+" feature/login  ") {
 		t.Fatalf("header = %q", plain)
@@ -254,7 +258,7 @@ func TestHeaderShowsRepositoryAndBranch(t *testing.T) {
 	if !strings.Contains(header, lipgloss.NewStyle().Foreground(m.theme.ColorGit).Background(m.theme.ColorBar).Render(gitIcon+" ")) {
 		t.Fatalf("git icon is not coloured: %q", header)
 	}
-	m.project.Branch = strings.Repeat("b", 100)
+	m.currentBranch = strings.Repeat("b", 100)
 	header = m.renderHeader(60)
 	if plain := ansi.Strip(header); ansi.StringWidth(header) != 60 || !strings.Contains(plain, "3 Files") || strings.Contains(plain, "todo-cli") || !strings.HasSuffix(plain, "…  ") {
 		t.Fatalf("long branch should drop the repo and shorten before the tabs: %q", plain)
@@ -370,11 +374,12 @@ func TestCategoryIsOfferedOnlyWithAGeneralTaskSelected(t *testing.T) {
 		{"All tasks on a branch task", tasks, func(m *model) *model { m = press(m, "i"); m.all.cursor = 1; return m }, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "todo.md")
+			dir := t.TempDir()
+			path := filepath.Join(dir, "todo.md")
 			if err := os.WriteFile(path, []byte(c.file), 0644); err != nil {
 				t.Fatal(err)
 			}
-			m, err := newModel(path, project.Repo{Branch: "main"}, testFiles())
+			m, err := newModel(path, projecttest.Repo(t, dir, "main"), testFiles())
 			if err != nil {
 				t.Fatal(err)
 			}

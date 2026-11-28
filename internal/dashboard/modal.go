@@ -61,7 +61,7 @@ func (m *model) startTaskModal(mode modalMode) tea.Cmd {
 		modal.target.Category = m.general.open.name
 	}
 	if mode == modalAddBranch {
-		modal.branches, modal.target.Branch, check = m.localBranches, m.project.Branch, m.checkBranches()
+		modal.branches, modal.target.Branch, check = m.localBranches, m.currentBranch, m.checkBranches()
 		modal.onCurrent = true
 		if m.all == nil && m.activePane() == branchPane && m.branch.open != (group{}) {
 			modal.target.Branch, modal.onCurrent = m.branch.open.name, false

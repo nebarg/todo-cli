@@ -532,15 +532,15 @@ func (m *model) leaveGroup() bool {
 
 // openCurrentBranch opens the current Git branch's tasks, if it has any.
 func (m *model) openCurrentBranch() {
-	if m.project.Branch == "" || m.branch.open != (group{}) {
+	if m.currentBranch == "" || m.branch.open != (group{}) {
 		return
 	}
-	i := slices.IndexFunc(m.rows(branchPane), branchGroup(m.project.Branch).openedBy)
+	i := slices.IndexFunc(m.rows(branchPane), branchGroup(m.currentBranch).openedBy)
 	if i < 0 {
 		return
 	}
 	m.branch.cursor = i
-	m.branch.enter(branchGroup(m.project.Branch))
+	m.branch.enter(branchGroup(m.currentBranch))
 	m.detailScroll = 0
 	m.status = ""
 }

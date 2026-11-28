@@ -30,7 +30,7 @@ func Repo(tb testing.TB, dir, current string, others ...string) project.Repo {
 	for _, branch := range others {
 		Git(tb, dir, "branch", branch)
 	}
-	return project.Repo{Root: dir, Branch: current}
+	return project.Repo{Root: dir}
 }
 
 // Git runs git -C dir with args, failing the test if Git does, and returns
