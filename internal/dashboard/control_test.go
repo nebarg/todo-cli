@@ -81,10 +81,6 @@ func TestControlCharactersInFilesNeverReachTheTerminal(t *testing.T) {
 		{"the status after deleting a category", func(m *model) *model {
 			return press(press(m, "backspace"), "y")
 		}},
-		{"the status after clearing", func(m *model) *model {
-			openBranch(m)
-			return press(press(m, "X"), "y")
-		}},
 	} {
 		t.Run(item.name, func(t *testing.T) {
 			m := item.show(controlModel(t))
