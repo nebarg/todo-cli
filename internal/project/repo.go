@@ -78,31 +78,22 @@ func (r Repo) LocalBranchState() (branches []string, current string, verified bo
 	return branches, current, true
 }
 
-// HasLocalBranch reports whether Git has a local branch called name.
+// HasLocalBranch reports whether Git has a local branch called name, with a
+// single git call, which is cheaper than LocalBranchState.
 func (r Repo) HasLocalBranch(name string) bool {
-	exists, _ := r.branchExists(name)
-	return exists
-}
-
-// branchExists checks one branch with a single git call, which is cheaper than
-// LocalBranchState. verified is false when Git could not answer.
-func (r Repo) branchExists(name string) (exists, verified bool) {
-	if name == "" {
-		return false, true
-	}
-	if r.Root == "" {
-		return false, false
+	if name == "" || r.Root == "" {
+		return false
 	}
 	_, err := gitOutput(r.Root, "show-ref", "--verify", "--quiet", "refs/heads/"+name)
 	if err == nil {
-		return true, true
+		return true
 	}
 	exitErr, ok := errors.AsType[*exec.ExitError](err)
 	if !ok || exitErr.ExitCode() != 1 {
-		return false, false
+		return false
 	}
 	// An unborn current branch has no ref yet, but is still the active branch.
-	return r.CurrentBranch() == name, true
+	return r.CurrentBranch() == name
 }
 
 const gitTimeout = 5 * time.Second
