@@ -136,8 +136,8 @@ func todoRow(theme ui.Theme, item scan.Match, width, levelWidth int, selected bo
 	file := theme.MutedStyle
 	gap := "  "
 	if selected {
-		levelStyle, note, file = levelStyle.Background(theme.ColorSelection), note.Background(theme.ColorSelection), file.Background(theme.ColorSelection)
-		gap = lipgloss.NewStyle().Background(theme.ColorSelection).Render(gap)
+		levelStyle, note, file = theme.Selected(levelStyle), theme.Selected(note), theme.Selected(file)
+		gap = theme.Selected(lipgloss.NewStyle()).Render(gap)
 	}
 	fileWidth := min(40, max(20, width*2/5))
 	noteWidth := max(1, width-ansi.StringWidth(level)-2-fileWidth)

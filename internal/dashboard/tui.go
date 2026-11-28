@@ -44,6 +44,7 @@ type model struct {
 	general          groupList
 	branch           groupList
 	appearance       ui.Appearance // the look the theme is made from on either background
+	terminal         ui.Terminal   // what the terminal has reported about itself, which the theme is made for
 	theme            ui.Theme
 	focus            pane
 	detailFrom       pane
@@ -70,14 +71,14 @@ func New(file string, repo project.Repo, files filesui.Model, appearance ui.Appe
 		return nil, err
 	}
 	m.appearance = appearance
-	m.setTheme(appearance.Theme(true))
+	m.setTheme(appearance.Theme(m.terminal))
 	return m, nil
 }
 
 // newModel is the dashboard as New makes it, with the default appearance.
 func newModel(file string, repo project.Repo, files filesui.Model) (*model, error) {
 	appearance := ui.DefaultAppearance()
-	m := &model{file: file, project: repo, appearance: appearance, theme: appearance.Theme(true), width: 100, height: 30, files: files, mac: runtime.GOOS == "darwin"}
+	m := &model{file: file, project: repo, appearance: appearance, theme: appearance.Theme(ui.Terminal{}), width: 100, height: 30, files: files, mac: runtime.GOOS == "darwin"}
 	m.layoutFiles()
 	// Before the dashboard is drawn, Git is asked directly.
 	state := branchState(repo)
@@ -110,8 +111,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case *categoryPrompt:
 			o.resize(m.theme, msg.Width)
 		}
-	case tea.BackgroundColorMsg:
-		m.setTheme(m.appearance.Theme(msg.IsDark()))
+	case tea.BackgroundColorMsg, tea.ColorProfileMsg:
+		m.terminal.Update(msg)
+		m.setTheme(m.appearance.Theme(m.terminal))
 	case tea.KeyboardEnhancementsMsg:
 		m.keyboardEnhanced = msg.SupportsKeyDisambiguation()
 	case filesui.ScannedMsg:
@@ -558,7 +560,7 @@ func (m *model) setProject(msg projectStateMsg) {
 	}
 }
 
-// setTheme takes the theme for the terminal's background, passing it on to
+// setTheme takes the theme for the terminal, passing it on to
 // the Files tab and to an open task form, whose fields keep the styles they
 // were given.
 func (m *model) setTheme(theme ui.Theme) {

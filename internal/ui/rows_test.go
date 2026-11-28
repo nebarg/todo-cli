@@ -17,7 +17,7 @@ func TestLongZeroLevelsAreShortened(t *testing.T) {
 
 func TestGroupRowCleansItsNameAndNote(t *testing.T) {
 	row := GroupRow{Marker: "> ", Name: "cat\x1b]0;pwned\x07", Note: "note\x1b[2J", Count: "1/2"}
-	got := ansi.Strip(row.Render(DefaultAppearance().Theme(true), 40, false))
+	got := ansi.Strip(row.Render(DefaultAppearance().Theme(Terminal{}), 40, false))
 	if strings.ContainsAny(got, "\x1b\x07") || !strings.Contains(got, "cat ]0;pwned ") || !strings.Contains(got, "note [2J") {
 		t.Fatalf("row = %q, want the control characters as spaces", got)
 	}

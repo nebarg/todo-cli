@@ -4,7 +4,23 @@ import (
 	"image/color"
 	"reflect"
 	"testing"
+
+	"charm.land/lipgloss/v2"
 )
+
+func TestSelectedUsesReverseVideoWithoutColor(t *testing.T) {
+	style := lipgloss.NewStyle().Bold(true)
+	colored := DefaultAppearance().Theme(Terminal{})
+	if s := colored.Selected(style); s.GetBackground() != colored.ColorSelection || s.GetReverse() || !s.GetBold() {
+		t.Fatalf("with colour, Selected has background %v, reverse %v, bold %v", s.GetBackground(), s.GetReverse(), s.GetBold())
+	}
+	plain := DefaultAppearance().Theme(Terminal{NoColor: true})
+	for name, s := range map[string]lipgloss.Style{"Selected": plain.Selected(style), "SelectedStyle": plain.SelectedStyle, "SelectedDoneStyle": plain.SelectedDoneStyle} {
+		if !s.GetReverse() {
+			t.Errorf("without colour, %s isn't in reverse video", name)
+		}
+	}
+}
 
 // distinctAppearance has a different colour for every part of the screen
 // and background, and icons unlike the defaults.
@@ -25,7 +41,7 @@ func TestThemeTakesEachColourForItsBackground(t *testing.T) {
 	a := distinctAppearance()
 	colors := reflect.ValueOf(a.Colors)
 	for _, dark := range []bool{false, true} {
-		theme := reflect.ValueOf(a.Theme(dark))
+		theme := reflect.ValueOf(a.Theme(Terminal{Light: !dark}))
 		for i := range colors.NumField() {
 			name := colors.Type().Field(i).Name
 			pair := colors.Field(i).Interface().(ColorPair)
@@ -46,7 +62,7 @@ func TestThemeTakesEachColourForItsBackground(t *testing.T) {
 
 func TestThemeBuildsItsStylesAndIconsFromTheAppearance(t *testing.T) {
 	a := distinctAppearance()
-	theme := a.Theme(true)
+	theme := a.Theme(Terminal{})
 	for _, c := range []struct {
 		name      string
 		got, want color.Color

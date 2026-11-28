@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/nebarg/todo-cli/internal/editor"
 	"github.com/nebarg/todo-cli/internal/filesui"
@@ -173,7 +174,7 @@ func TestTheBrowserFollowsTheTerminalsBackground(t *testing.T) {
 	m := scannedModel(t)
 	// The panel of the browser is the only thing drawn in the border colour.
 	border := func(dark bool) string {
-		return ansi.NewStyle().ForegroundColor(ui.DefaultAppearance().Theme(dark).ColorBorder).String() + "╭"
+		return ansi.NewStyle().ForegroundColor(ui.DefaultAppearance().Theme(ui.Terminal{Light: !dark}).ColorBorder).String() + "╭"
 	}
 	if view := m.View().Content; !strings.Contains(view, border(true)) {
 		t.Fatalf("the browser is not drawn in the dark theme at first: %q", view)
@@ -181,6 +182,14 @@ func TestTheBrowserFollowsTheTerminalsBackground(t *testing.T) {
 	m.Update(tea.BackgroundColorMsg{Color: color.White})
 	if view := m.View().Content; !strings.Contains(view, border(false)) || strings.Contains(view, border(true)) {
 		t.Fatalf("the browser did not take the light theme: %q", view)
+	}
+}
+
+func TestTheBrowserDrawsTheSelectionWithoutColor(t *testing.T) {
+	m := scannedModel(t)
+	m.Update(tea.ColorProfileMsg{Profile: colorprofile.Ascii})
+	if !m.theme.SelectedStyle.GetReverse() {
+		t.Fatal("without colour, the browser still draws the selection only in colour")
 	}
 }
 

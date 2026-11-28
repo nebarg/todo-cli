@@ -140,7 +140,7 @@ func (m *model) renderTabs() string {
 			tabs.WriteString(gapStyle.Render(" "))
 		}
 		if m.activePane() == item.pane {
-			tabs.WriteString(m.theme.SelectedStyle.Render(" ") + m.theme.KeyStyle.Background(m.theme.ColorSelection).Render(item.key) +
+			tabs.WriteString(m.theme.SelectedStyle.Render(" ") + m.theme.Selected(m.theme.KeyStyle).Render(item.key) +
 				m.theme.SelectedStyle.Render(" "+item.name+" ") + m.theme.SelectedDoneStyle.Render(item.count+" "))
 		} else {
 			tabs.WriteString(nameStyle.Render(" ") + barKeyStyle.Render(item.key) +
@@ -570,8 +570,8 @@ func (r taskRow) Render(theme ui.Theme, width int, selected bool) string {
 	}
 	suffixStyle, fillStyle := theme.MutedStyle, lipgloss.NewStyle()
 	if selected {
-		markStyle = markStyle.Background(theme.ColorSelection)
-		textStyle = textStyle.Background(theme.ColorSelection)
+		markStyle = theme.Selected(markStyle)
+		textStyle = theme.Selected(textStyle)
 		if r.done || r.muted {
 			textStyle = theme.SelectedDoneStyle
 		}

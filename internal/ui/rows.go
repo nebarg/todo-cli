@@ -28,8 +28,8 @@ func (g GroupRow) Render(theme Theme, width int, selected bool) string {
 		if !g.KeepColour {
 			nameStyle = nameStyle.Foreground(theme.ColorStrong)
 		}
-		nameStyle = nameStyle.Background(theme.ColorSelection)
-		noteStyle = noteStyle.Background(theme.ColorSelection)
+		nameStyle = theme.Selected(nameStyle)
+		noteStyle = theme.Selected(noteStyle)
 		countStyle, fillStyle = theme.SelectedDoneStyle, theme.SelectedStyle
 	}
 	note := CleanDisplay(g.Note)

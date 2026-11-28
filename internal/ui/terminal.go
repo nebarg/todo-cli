@@ -6,8 +6,28 @@ import (
 	"os"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/term"
 )
+
+// Terminal is what a theme needs to know about the terminal it is drawn on.
+// The zero Terminal has a dark background and draws colour, the best guess
+// until the terminal reports otherwise.
+type Terminal struct {
+	Light   bool // its background is light
+	NoColor bool // it draws no colour, as when NO_COLOR is set
+}
+
+// Update takes what msg reports about the terminal: its background, or the
+// colours it can draw. Any other message leaves t as it was.
+func (t *Terminal) Update(msg tea.Msg) {
+	switch msg := msg.(type) {
+	case tea.BackgroundColorMsg:
+		t.Light = !msg.IsDark()
+	case tea.ColorProfileMsg:
+		t.NoColor = msg.Profile == colorprofile.Ascii || msg.Profile == colorprofile.NoTTY
+	}
+}
 
 // ErrNoTerminal is returned by Run when out isn't a terminal.
 var ErrNoTerminal = errors.New("not a terminal")

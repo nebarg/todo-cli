@@ -507,7 +507,7 @@ func (f *taskModal) branchSuggestions(theme ui.Theme, width int) []string {
 					style = style.Foreground(theme.ColorError)
 				}
 				if f.field == scopeField {
-					style = style.Background(theme.ColorSelection)
+					style = theme.Selected(style)
 				}
 			}
 			lineWidth := width
@@ -716,7 +716,7 @@ func fieldAreaStyles(theme ui.Theme) textarea.Styles {
 		Placeholder: fieldStyle(theme).Foreground(theme.ColorMuted),
 		EndOfBuffer: fieldStyle(theme).Foreground(theme.ColorField),
 		Prompt:      fieldStyle(theme),
-		Selection:   fieldStyle(theme).Background(theme.ColorSelection),
+		Selection:   theme.Selected(fieldStyle(theme)),
 	}
 	styles.Focused = state
 	styles.Blurred = state

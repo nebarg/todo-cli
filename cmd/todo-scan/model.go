@@ -21,6 +21,7 @@ type model struct {
 	dir        string
 	levelled   bool
 	appearance ui.Appearance // the look the theme is made from on either background
+	terminal   ui.Terminal   // what the terminal has reported about itself, which the theme is made for
 	theme      ui.Theme
 	files      filesui.Model
 	status     string
@@ -31,7 +32,7 @@ type model struct {
 // newModel browses dir, drawn with appearance, listing only the TODOs keep
 // accepts when it isn't nil.
 func newModel(dir string, exclude scan.Exclude, keep func(scan.Match) bool, appearance ui.Appearance) *model {
-	m := &model{dir: dir, levelled: keep != nil, appearance: appearance, theme: appearance.Theme(true), files: filesui.New(dir, exclude, keep), width: 100, height: 30}
+	m := &model{dir: dir, levelled: keep != nil, appearance: appearance, theme: appearance.Theme(ui.Terminal{}), files: filesui.New(dir, exclude, keep), width: 100, height: 30}
 	m.layoutFiles()
 	return m
 }
@@ -50,8 +51,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.layoutFiles()
-	case tea.BackgroundColorMsg:
-		m.theme = m.appearance.Theme(msg.IsDark())
+	case tea.BackgroundColorMsg, tea.ColorProfileMsg:
+		m.terminal.Update(msg)
+		m.theme = m.appearance.Theme(m.terminal)
 		m.layoutFiles()
 	case filesui.ScannedMsg:
 		cmd := m.files.Update(msg)

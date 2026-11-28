@@ -200,13 +200,13 @@ func (v *allTasksView) view(theme ui.Theme, tasks []store.Task, missing func(bra
 			scopeStyle = lipgloss.NewStyle().Foreground(theme.ColorCategory)
 		}
 		if selected {
-			markStyle = markStyle.Background(theme.ColorSelection)
-			taskStyle = taskStyle.Background(theme.ColorSelection)
-			scopeStyle = scopeStyle.Background(theme.ColorSelection)
+			markStyle = theme.Selected(markStyle)
+			taskStyle = theme.Selected(taskStyle)
+			scopeStyle = theme.Selected(scopeStyle)
 		}
 		gap := "  "
 		if selected {
-			gap = lipgloss.NewStyle().Background(theme.ColorSelection).Render(gap)
+			gap = theme.Selected(lipgloss.NewStyle()).Render(gap)
 		}
 		title := theme.Inline(t.Text, taskStyle)
 		if details := strings.Join(strings.Fields(ui.CleanDisplay(t.Details)), " "); details != "" {

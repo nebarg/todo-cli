@@ -52,7 +52,7 @@ func TestKeyTextShowsEveryKeyOfTheBindings(t *testing.T) {
 }
 
 func TestFooterCleansItsStatus(t *testing.T) {
-	got := DefaultAppearance().Theme(true).Footer("Deleted \"a\x1b]0;pwned\x07\"", nil, nil, 80)
+	got := DefaultAppearance().Theme(Terminal{}).Footer("Deleted \"a\x1b]0;pwned\x07\"", nil, nil, 80)
 	if strings.ContainsAny(ansi.Strip(got), "\x1b\x07") || !strings.Contains(got, "a ]0;pwned ") {
 		t.Fatalf("footer = %q, want the control characters as spaces", got)
 	}

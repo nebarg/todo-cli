@@ -4,27 +4,31 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/nebarg/todo-cli/internal/filesui"
 	"github.com/nebarg/todo-cli/internal/project"
 	"github.com/nebarg/todo-cli/internal/project/projecttest"
+	"github.com/nebarg/todo-cli/internal/scan"
 	"github.com/nebarg/todo-cli/internal/store"
 	"github.com/nebarg/todo-cli/internal/ui"
 )
 
 // The default theme's Nerd Font icons, which tests expect in the views.
 var (
-	branchIcon = ui.DefaultAppearance().Theme(true).Icons.Branch
-	gitIcon    = ui.DefaultAppearance().Theme(true).Icons.Git
+	branchIcon = ui.DefaultAppearance().Theme(ui.Terminal{}).Icons.Branch
+	gitIcon    = ui.DefaultAppearance().Theme(ui.Terminal{}).Icons.Git
 )
 
 func TestThemeFollowsTerminalBackground(t *testing.T) {
 	appearance := ui.DefaultAppearance()
-	m := &model{appearance: appearance, theme: appearance.Theme(true)}
+	m := &model{appearance: appearance, theme: appearance.Theme(ui.Terminal{})}
 	dark := m.theme.ColorText
 	m.Update(tea.BackgroundColorMsg{Color: color.White})
 	if m.theme.ColorText == dark || m.theme.ColorStrong == color.Color(lipgloss.Color("#FFFFFF")) {
@@ -47,7 +51,7 @@ func TestTaskFormRestylesWhenTheBackgroundChanges(t *testing.T) {
 	m.width, m.height = 80, 24
 	pressKey(t, m, "a")
 	f := form(t, m)
-	dark, light := ui.DefaultAppearance().Theme(true), ui.DefaultAppearance().Theme(false)
+	dark, light := ui.DefaultAppearance().Theme(ui.Terminal{}), ui.DefaultAppearance().Theme(ui.Terminal{Light: true})
 	checkStyles := func(theme ui.Theme) {
 		t.Helper()
 		for _, c := range []struct {
@@ -99,7 +103,7 @@ func TestViewsDrawTheThemesIcons(t *testing.T) {
 	m.width, m.height = 100, 30
 	runCmd(t, m, m.checkBranches())
 	custom := ui.Icons{Git: "¤", Branch: "§", Done: "√", Priority: "◉", NoPriority: "◌", Group: "»", Details: "†", Warning: "‼", NoLevel: "∙"}
-	theme := ui.DefaultAppearance().Theme(true)
+	theme := ui.DefaultAppearance().Theme(ui.Terminal{})
 	defaults := theme.Icons
 	theme.Icons = custom
 	m.setTheme(theme)
@@ -154,5 +158,67 @@ func TestAppearanceOutlastsABackgroundChange(t *testing.T) {
 		if m.theme.ColorPriorityHigh != c.want || m.theme.Icons != appearance.Icons {
 			t.Errorf("on %v, the theme = %v %+v, want %v %+v", c.background, m.theme.ColorPriorityHigh, m.theme.Icons, c.want, appearance.Icons)
 		}
+	}
+}
+
+// reverseVideo matches an escape that turns reverse video on, alone or with
+// other attributes.
+var reverseVideo = regexp.MustCompile(`\x1b\[(?:[0-9]*;)*7(?:;[0-9]*)*m`)
+
+// withoutColor is s as a terminal without colour draws it: Bubble Tea drops
+// the colours but keeps attributes such as reverse video.
+func withoutColor(t *testing.T, s string) string {
+	t.Helper()
+	var b strings.Builder
+	w := &colorprofile.Writer{Forward: &b, Profile: colorprofile.Ascii}
+	if _, err := w.WriteString(s); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+func TestSelectionShowsWithoutColor(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "todo.md")
+	if err := os.WriteFile(path, []byte("- [ ] first\n- [ ] second\n\n# docs\n\n- [ ] doc task\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name                 string
+		show                 func(m *model)
+		selected, unselected string
+	}{
+		{"a group row", func(m *model) { m.general.cursor = 0 }, "docs", "first"},
+		{"a task row", func(m *model) { m.general.cursor = 2 }, "second", "first"},
+		{"All tasks", func(m *model) { m.openAllTasks(); m.all.cursor = 1 }, "second", "first"},
+		{"the Files tab", func(m *model) { m.focus = sourcePane }, "one", "two"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			m, err := newModel(path, project.Repo{}, testFiles())
+			if err != nil {
+				t.Fatal(err)
+			}
+			m.Update(tea.ColorProfileMsg{Profile: colorprofile.Ascii})
+			m.files.Update(filesui.ScannedMsg{Matches: []scan.Match{{Path: "a.go", Line: 1, Note: "one"}, {Path: "b.go", Line: 1, Note: "two"}}})
+			c.show(m)
+			lines := strings.Split(withoutColor(t, m.View().Content), "\n")
+			lineWith := func(text string) string {
+				for _, line := range lines {
+					if strings.Contains(ansi.Strip(line), text) {
+						return line
+					}
+				}
+				t.Fatalf("no line shows %q:\n%s", text, strings.Join(lines, "\n"))
+				return ""
+			}
+			if line := lineWith(c.selected); !reverseVideo.MatchString(line) {
+				t.Errorf("the selected row isn't in reverse video: %q", line)
+			}
+			if line := lineWith(c.unselected); reverseVideo.MatchString(line) {
+				t.Errorf("an unselected row is in reverse video: %q", line)
+			}
+			if c.name != "All tasks" && !reverseVideo.MatchString(lines[0]) {
+				t.Errorf("the open tab isn't in reverse video: %q", lines[0])
+			}
+		})
 	}
 }

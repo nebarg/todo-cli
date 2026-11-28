@@ -36,6 +36,8 @@ type Theme struct {
 
 	Icons Icons
 
+	noColor bool // the terminal draws no colour, so Selected uses reverse video
+
 	// Styles for the text the views share.
 	TitleStyle        lipgloss.Style
 	TaskTitleStyle    lipgloss.Style
@@ -141,14 +143,13 @@ func DefaultAppearance() Appearance {
 	}
 }
 
-// Theme is a's theme for a dark or light terminal background. Until the
-// terminal reports its background, a dark one is the best guess.
-func (a Appearance) Theme(dark bool) Theme {
+// Theme is a's theme for the terminal it is drawn on.
+func (a Appearance) Theme(term Terminal) Theme {
 	pick := func(c ColorPair) color.Color {
-		if dark {
-			return c.Dark
+		if term.Light {
+			return c.Light
 		}
-		return c.Light
+		return c.Dark
 	}
 	p := a.Colors
 	t := Theme{
@@ -171,16 +172,27 @@ func (a Appearance) Theme(dark bool) Theme {
 		ColorPriorityMedium: pick(p.PriorityMedium),
 		ColorPriorityLow:    pick(p.PriorityLow),
 		Icons:               a.Icons,
+		noColor:             term.NoColor,
 	}
 	t.TitleStyle = lipgloss.NewStyle().Bold(true).Foreground(t.ColorFocus)
 	t.TaskTitleStyle = lipgloss.NewStyle().Foreground(t.ColorStrong)
 	t.MutedStyle = lipgloss.NewStyle().Foreground(t.ColorMuted)
-	t.SelectedStyle = lipgloss.NewStyle().Foreground(t.ColorStrong).Background(t.ColorSelection)
-	t.SelectedDoneStyle = lipgloss.NewStyle().Foreground(t.ColorSelectionMuted).Background(t.ColorSelection)
+	t.SelectedStyle = t.Selected(lipgloss.NewStyle().Foreground(t.ColorStrong))
+	t.SelectedDoneStyle = t.Selected(lipgloss.NewStyle().Foreground(t.ColorSelectionMuted))
 	t.StatusBarStyle = lipgloss.NewStyle().Foreground(t.ColorError).Background(t.ColorBar)
 	t.StatusStyle = lipgloss.NewStyle().Foreground(t.ColorStrong)
 	t.KeyStyle = lipgloss.NewStyle().Bold(true).Foreground(t.ColorFocus)
 	return t
+}
+
+// Selected draws style as the selected row is: on the selection colour, or in
+// reverse video on a terminal that draws no colour, where the selection
+// would otherwise look like every other row.
+func (t Theme) Selected(style lipgloss.Style) lipgloss.Style {
+	if t.noColor {
+		return style.Reverse(true)
+	}
+	return style.Background(t.ColorSelection)
 }
 
 // OnBackground paints s onto bg. Nested styles end with a full reset, which

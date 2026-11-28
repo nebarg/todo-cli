@@ -3,13 +3,35 @@ package ui
 import (
 	"bytes"
 	"errors"
+	"image/color"
 	"io"
 	"os"
 	"path/filepath"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 )
+
+func TestTerminalTakesWhatTheTerminalReports(t *testing.T) {
+	var term Terminal
+	for _, c := range []struct {
+		msg  tea.Msg
+		want Terminal
+	}{
+		{tea.BackgroundColorMsg{Color: color.White}, Terminal{Light: true}},
+		{tea.ColorProfileMsg{Profile: colorprofile.Ascii}, Terminal{Light: true, NoColor: true}},
+		{tea.KeyPressMsg{Code: 'x'}, Terminal{Light: true, NoColor: true}},
+		{tea.ColorProfileMsg{Profile: colorprofile.ANSI256}, Terminal{Light: true}},
+		{tea.ColorProfileMsg{Profile: colorprofile.NoTTY}, Terminal{Light: true, NoColor: true}},
+		{tea.BackgroundColorMsg{Color: color.Black}, Terminal{NoColor: true}},
+	} {
+		term.Update(c.msg)
+		if term != c.want {
+			t.Fatalf("after %T %+v, the terminal = %+v, want %+v", c.msg, c.msg, term, c.want)
+		}
+	}
+}
 
 type quitModel struct{}
 

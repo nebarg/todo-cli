@@ -22,7 +22,7 @@ func FuzzInline(f *testing.F) {
 	} {
 		f.Add(seed)
 	}
-	theme := DefaultAppearance().Theme(true)
+	theme := DefaultAppearance().Theme(Terminal{})
 	f.Fuzz(func(t *testing.T, text string) {
 		drawn := append([]string{theme.Inline(text, lipgloss.NewStyle())}, theme.MarkdownLines(text)...)
 		for _, line := range drawn {
