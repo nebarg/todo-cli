@@ -18,19 +18,20 @@ import (
 // model runs the file TODO browser full screen, with a header naming the
 // directory and a footer of keys.
 type model struct {
-	dir      string
-	levelled bool
-	theme    ui.Theme
-	files    filesui.Model
-	status   string
-	width    int
-	height   int
+	dir        string
+	levelled   bool
+	appearance ui.Appearance // the look the theme is made from on either background
+	theme      ui.Theme
+	files      filesui.Model
+	status     string
+	width      int
+	height     int
 }
 
-// newModel browses dir, listing only the TODOs keep accepts when it isn't
-// nil.
-func newModel(dir string, exclude scan.Exclude, keep func(scan.Match) bool) *model {
-	m := &model{dir: dir, levelled: keep != nil, theme: ui.NewTheme(true), files: filesui.New(dir, exclude, keep), width: 100, height: 30}
+// newModel browses dir, drawn with appearance, listing only the TODOs keep
+// accepts when it isn't nil.
+func newModel(dir string, exclude scan.Exclude, keep func(scan.Match) bool, appearance ui.Appearance) *model {
+	m := &model{dir: dir, levelled: keep != nil, appearance: appearance, theme: appearance.Theme(true), files: filesui.New(dir, exclude, keep), width: 100, height: 30}
 	m.layoutFiles()
 	return m
 }
@@ -50,7 +51,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 		m.layoutFiles()
 	case tea.BackgroundColorMsg:
-		m.theme = ui.NewTheme(msg.IsDark())
+		m.theme = m.appearance.Theme(msg.IsDark())
 		m.layoutFiles()
 	case filesui.ScannedMsg:
 		cmd := m.files.Update(msg)

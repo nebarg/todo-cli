@@ -183,7 +183,7 @@ func TestEditFormShowsTheMarkdownAsWritten(t *testing.T) {
 }
 
 func TestFileTodosShowTheirTextAsWritten(t *testing.T) {
-	m := &model{theme: ui.NewTheme(true), tasks: taskSet{general: []store.Task{}}}
+	m := &model{theme: ui.DefaultAppearance().Theme(true), tasks: taskSet{general: []store.Task{}}}
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
 	m.files.Update(filesui.ScannedMsg{Matches: []scan.Match{{Path: "a.c", Line: 1, Note: "free `buf` and *ptr*"}}})
 	m = press(m, "3")

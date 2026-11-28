@@ -169,7 +169,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if o.list || o.check {
 		return report(ctx, stdout, stderr, o)
 	}
-	err = ui.Run(newModel(o.dir, o.exclude, scan.LevelFilter(o.levels, o.level)), stdout)
+	err = ui.Run(newModel(o.dir, o.exclude, scan.LevelFilter(o.levels, o.level), ui.DefaultAppearance()), stdout)
 	if errors.Is(err, ui.ErrNoTerminal) {
 		err = errors.New("the browser needs a terminal; use --list or --check")
 	}

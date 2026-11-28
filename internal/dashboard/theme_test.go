@@ -18,12 +18,13 @@ import (
 
 // The default theme's Nerd Font icons, which tests expect in the views.
 var (
-	branchIcon = ui.NewTheme(true).Icons.Branch
-	gitIcon    = ui.NewTheme(true).Icons.Git
+	branchIcon = ui.DefaultAppearance().Theme(true).Icons.Branch
+	gitIcon    = ui.DefaultAppearance().Theme(true).Icons.Git
 )
 
 func TestThemeFollowsTerminalBackground(t *testing.T) {
-	m := &model{theme: ui.NewTheme(true)}
+	appearance := ui.DefaultAppearance()
+	m := &model{appearance: appearance, theme: appearance.Theme(true)}
 	dark := m.theme.ColorText
 	m.Update(tea.BackgroundColorMsg{Color: color.White})
 	if m.theme.ColorText == dark || m.theme.ColorStrong == color.Color(lipgloss.Color("#FFFFFF")) {
@@ -46,7 +47,7 @@ func TestTaskFormRestylesWhenTheBackgroundChanges(t *testing.T) {
 	m.width, m.height = 80, 24
 	pressKey(t, m, "a")
 	f := form(t, m)
-	dark, light := ui.NewTheme(true), ui.NewTheme(false)
+	dark, light := ui.DefaultAppearance().Theme(true), ui.DefaultAppearance().Theme(false)
 	checkStyles := func(theme ui.Theme) {
 		t.Helper()
 		for _, c := range []struct {
@@ -98,7 +99,7 @@ func TestViewsDrawTheThemesIcons(t *testing.T) {
 	m.width, m.height = 100, 30
 	runCmd(t, m, m.checkBranches())
 	custom := ui.Icons{Git: "¤", Branch: "§", Done: "√", Priority: "◉", NoPriority: "◌", Group: "»", Details: "†", Warning: "‼", NoLevel: "∙"}
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	defaults := theme.Icons
 	theme.Icons = custom
 	m.setTheme(theme)
@@ -129,6 +130,29 @@ func TestViewsDrawTheThemesIcons(t *testing.T) {
 	for _, icon := range []string{defaults.Git, defaults.Branch, defaults.Done, defaults.Priority, defaults.NoPriority, defaults.Group, defaults.Warning} {
 		if strings.Contains(drawn, icon) {
 			t.Errorf("default icon %q is drawn instead of the theme's:\n%s", icon, drawn)
+		}
+	}
+}
+
+func TestAppearanceOutlastsABackgroundChange(t *testing.T) {
+	appearance := ui.DefaultAppearance()
+	appearance.Colors.PriorityHigh = ui.ColorPair{Light: lipgloss.Color("#010203"), Dark: lipgloss.Color("#040506")}
+	appearance.Icons.Done = "√"
+	dashboard, err := New(filepath.Join(t.TempDir(), "todo.md"), project.Repo{}, testFiles(), appearance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := dashboard.(*model)
+	if m.theme.ColorPriorityHigh != appearance.Colors.PriorityHigh.Dark || m.theme.Icons != appearance.Icons {
+		t.Fatalf("before the terminal reports its background, the theme = %v %+v", m.theme.ColorPriorityHigh, m.theme.Icons)
+	}
+	for _, c := range []struct {
+		background color.Color
+		want       color.Color
+	}{{color.White, appearance.Colors.PriorityHigh.Light}, {color.Black, appearance.Colors.PriorityHigh.Dark}} {
+		m.Update(tea.BackgroundColorMsg{Color: c.background})
+		if m.theme.ColorPriorityHigh != c.want || m.theme.Icons != appearance.Icons {
+			t.Errorf("on %v, the theme = %v %+v, want %v %+v", c.background, m.theme.ColorPriorityHigh, m.theme.Icons, c.want, appearance.Icons)
 		}
 	}
 }

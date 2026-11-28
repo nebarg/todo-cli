@@ -436,7 +436,7 @@ func TestEditFormStaysOpenWhenGitNoLongerHasTheBranch(t *testing.T) {
 }
 
 func TestGitAnswerUpdatesAnOpenBranchForm(t *testing.T) {
-	m := &model{project: project.Repo{Branch: "main"}, theme: ui.NewTheme(true), localBranches: []string{"feature/b", "main"}, width: 100, height: 30}
+	m := &model{project: project.Repo{Branch: "main"}, theme: ui.DefaultAppearance().Theme(true), localBranches: []string{"feature/b", "main"}, width: 100, height: 30}
 	m.startTaskModal(modalAddBranch)
 	f := form(t, m)
 	f.scope.SetValue("feature")
@@ -498,7 +498,7 @@ func TestBranchPickerTakesABranchNotInGit(t *testing.T) {
 }
 
 func TestAcceptingANewBranchKeepsItChosen(t *testing.T) {
-	m := &model{project: project.Repo{Branch: "main"}, theme: ui.NewTheme(true), localBranches: []string{"feature/login", "main"}, width: 100, height: 30}
+	m := &model{project: project.Repo{Branch: "main"}, theme: ui.DefaultAppearance().Theme(true), localBranches: []string{"feature/login", "main"}, width: 100, height: 30}
 	m.startTaskModal(modalAddBranch)
 	f := form(t, m)
 	f.scope.SetValue("login")
@@ -758,7 +758,7 @@ func TestModalDetailsFillRemainingHeight(t *testing.T) {
 	for _, size := range [][2]int{{100, 30}, {80, 24}, {80, 18}, {80, 17}, {60, 16}, {56, 19}, {56, 16}} {
 		for _, mode := range []modalMode{modalAddGeneral, modalAddBranch, modalEdit} {
 			t.Run(fmt.Sprintf("%dx%d mode %d", size[0], size[1], mode), func(t *testing.T) {
-				m := &model{theme: ui.NewTheme(true), width: size[0], height: size[1], tasks: taskSet{general: []store.Task{{Text: "Task"}}}}
+				m := &model{theme: ui.DefaultAppearance().Theme(true), width: size[0], height: size[1], tasks: taskSet{general: []store.Task{{Text: "Task"}}}}
 				m.startTaskModal(mode)
 				width, height := form(t, m).dimensions(size[0], size[1])
 				lines := strings.Split(ansi.Strip(form(t, m).render(m.theme, width, height)), "\n")
@@ -774,7 +774,7 @@ func TestModalDetailsFillRemainingHeight(t *testing.T) {
 }
 
 func TestOnBackgroundSurvivesNestedResets(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	seq := ansi.NewStyle().BackgroundColor(theme.ColorModal).String()
 	got := ui.OnBackground(theme.KeyStyle.Render("esc")+" "+theme.MutedStyle.Render("cancel"), theme.ColorModal)
 	if !strings.HasPrefix(got, seq) || strings.Count(got, "\x1b[m"+seq) != 2 {

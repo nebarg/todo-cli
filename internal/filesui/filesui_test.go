@@ -74,7 +74,7 @@ func TestCategoriesOpenLikeGeneral(t *testing.T) {
 }
 
 func TestDetailPageOpensAndCloses(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	m := scanned(
 		scan.Match{Path: "a.go", Line: 1, Note: "first"},
 		scan.Match{Path: "b.go", Line: 2, Note: "second", Category: "ui"},
@@ -111,7 +111,7 @@ func TestDetailPageOpensAndCloses(t *testing.T) {
 }
 
 func TestEmptyListOpensNothing(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	m := New("/nowhere", scan.Exclude{}, nil)
 	m.SetTheme(theme)
 	m.SetSize(60, 10)
@@ -159,7 +159,7 @@ func TestRescanReplacesARunningScan(t *testing.T) {
 }
 
 func TestScanErrorVisibleInDetails(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	m := Model{err: fmt.Errorf("permission denied")}
 	got := strings.Join(m.detailLines(theme, 60, 20), "\n")
 	if !strings.Contains(got, "permission denied") {
@@ -168,7 +168,7 @@ func TestScanErrorVisibleInDetails(t *testing.T) {
 }
 
 func TestLongZeroLevelsAreShortened(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	m := scanned(scan.Match{Path: "a.go", Line: 1, Note: "urgent", Level: "000000"}, scan.Match{Path: "b.go", Line: 1, Note: "next", Level: "1"})
 	m.SetTheme(theme)
 	m.SetSize(80, 8)
@@ -179,7 +179,7 @@ func TestLongZeroLevelsAreShortened(t *testing.T) {
 }
 
 func TestListDrawsTheThemesIcons(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	theme.Icons.Group, theme.Icons.NoLevel = "»", "∙"
 	m := scanned(
 		scan.Match{Path: "a.go", Line: 1, Note: "levelled", Level: "1"},
@@ -194,7 +194,7 @@ func TestListDrawsTheThemesIcons(t *testing.T) {
 }
 
 func TestListShowsTheTodoBeforeItsFile(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	long := "ebuyer_site/private/common/classes/Blocks/BlockPage.class.php"
 	m := scanned(
 		scan.Match{Path: "retry.go", Line: 8, Note: "solve first", Level: "000"},
@@ -251,7 +251,7 @@ func TestListShowsTheTodoBeforeItsFile(t *testing.T) {
 }
 
 func TestDetailsFillThePageAroundTheTodo(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	var preview []scan.ContextLine
 	for n := 1; n <= 60; n++ {
 		preview = append(preview, scan.ContextLine{Number: n, Text: fmt.Sprintf("\tline %d", n)})
@@ -331,7 +331,7 @@ func detailsModel(t *testing.T, note string, width, height int) Model {
 	t.Helper()
 	item := scan.Match{Path: "a.go", Line: 30, Note: note}
 	m := scanned(item)
-	m.SetTheme(ui.NewTheme(true))
+	m.SetTheme(ui.DefaultAppearance().Theme(true))
 	m.SetSize(width, height)
 	var preview []scan.ContextLine
 	for n := 1; n <= 60; n++ {
@@ -399,7 +399,7 @@ func TestDetailsScrollUpStraightAwayAfterThePanelGrows(t *testing.T) {
 
 func TestPagesFillThePanelSetBySetSize(t *testing.T) {
 	m := scanned(scan.Match{Path: "a.go", Line: 1, Note: "urgent", Level: "0"})
-	m.SetTheme(ui.NewTheme(true))
+	m.SetTheme(ui.DefaultAppearance().Theme(true))
 	for _, size := range [][2]int{{80, 20}, {56, 12}, {100, 30}} {
 		m.SetSize(size[0], size[1])
 		for _, page := range []string{"list", "details"} {
@@ -418,7 +418,7 @@ func TestPagesFillThePanelSetBySetSize(t *testing.T) {
 func TestPagesAreDrawnInTheThemeSetBySetTheme(t *testing.T) {
 	m := scanned(scan.Match{Path: "a.go", Line: 1, Note: "urgent", Level: "0"})
 	m.SetSize(40, 8)
-	dark, light := ui.NewTheme(true), ui.NewTheme(false)
+	dark, light := ui.DefaultAppearance().Theme(true), ui.DefaultAppearance().Theme(false)
 	// Only the panel's border is drawn in the border colour.
 	border := func(theme ui.Theme) string {
 		return ansi.NewStyle().ForegroundColor(theme.ColorBorder).String() + "╭"

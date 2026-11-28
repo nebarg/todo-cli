@@ -76,7 +76,7 @@ func TestDashboardFitsTerminal(t *testing.T) {
 }
 
 func TestInactiveTabsShareTheBarBackground(t *testing.T) {
-	m := &model{theme: ui.NewTheme(true), focus: sourcePane}
+	m := &model{theme: ui.DefaultAppearance().Theme(true), focus: sourcePane}
 	tabs := m.renderHeader(80)
 	inactive := lipgloss.NewStyle().Foreground(m.theme.ColorMuted).Background(m.theme.ColorBar)
 	for _, tab := range []string{" General ", " Branches "} {
@@ -93,7 +93,7 @@ func TestInactiveTabsShareTheBarBackground(t *testing.T) {
 }
 
 func TestTaskWithoutDetailsSaysHowToAddThem(t *testing.T) {
-	m := &model{theme: ui.NewTheme(true), tasks: taskSet{general: []store.Task{
+	m := &model{theme: ui.DefaultAppearance().Theme(true), tasks: taskSet{general: []store.Task{
 		{Text: "Fix login redirect"},
 		{Text: "Write a regression test", Subtask: true},
 	}}}
@@ -110,7 +110,7 @@ func TestTaskWithoutDetailsSaysHowToAddThem(t *testing.T) {
 }
 
 func TestTaskDetailsShownOnDetailPage(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	if theme.TaskTitleStyle.GetForeground() != theme.ColorStrong {
 		t.Fatal("task title is not styled with the white text color")
 	}
@@ -157,7 +157,7 @@ func TestTaskDetailsShownOnDetailPage(t *testing.T) {
 }
 
 func TestTaskRowsColourPriorityOnTheBullet(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	for p, want := range map[store.Priority]struct{ foreground, mark string }{
 		"high": {"240;119;119", "●"}, "medium": {"244;211;94", "●"}, "low": {"125;207;223", "●"},
 	} {
@@ -246,7 +246,7 @@ func TestTaskCountsIncludeCategoriesAndBranches(t *testing.T) {
 }
 
 func TestHeaderShowsRepositoryAndBranch(t *testing.T) {
-	m := &model{project: project.Repo{Root: "/src/todo-cli", Branch: "feature/login"}, theme: ui.NewTheme(true)}
+	m := &model{project: project.Repo{Root: "/src/todo-cli", Branch: "feature/login"}, theme: ui.DefaultAppearance().Theme(true)}
 	header := m.renderHeader(80)
 	if plain := ansi.Strip(header); ansi.StringWidth(header) != 80 || !strings.HasPrefix(plain, " 1 General") || !strings.HasSuffix(plain, "todo-cli  "+gitIcon+" feature/login  ") {
 		t.Fatalf("header = %q", plain)
@@ -266,7 +266,7 @@ func TestHeaderShowsRepositoryAndBranch(t *testing.T) {
 }
 
 func TestLooseTasksAreSeparatedFromCategories(t *testing.T) {
-	m := &model{theme: ui.NewTheme(true), tasks: taskSet{general: []store.Task{{Text: "Loose"}, {Text: "Filed", Category: "Docs"}}}}
+	m := &model{theme: ui.DefaultAppearance().Theme(true), tasks: taskSet{general: []store.Task{{Text: "Loose"}, {Text: "Filed", Category: "Docs"}}}}
 	rows := m.rows(generalPane)
 	if got := firstTaskAfterGroups(rows); got != 1 {
 		t.Fatalf("divider row = %d", got)
@@ -281,7 +281,7 @@ func TestLooseTasksAreSeparatedFromCategories(t *testing.T) {
 }
 
 func TestFooterFitsHintsAndPinsHelp(t *testing.T) {
-	m := &model{theme: ui.NewTheme(true), tasks: taskSet{general: []store.Task{{Text: "Loose"}}}}
+	m := &model{theme: ui.DefaultAppearance().Theme(true), tasks: taskSet{general: []store.Task{{Text: "Loose"}}}}
 	for _, width := range []int{56, 80, 160} {
 		footer := m.renderFooter(width)
 		plain := ansi.Strip(footer)
@@ -310,7 +310,7 @@ func TestFooterFitsHintsAndPinsHelp(t *testing.T) {
 }
 
 func TestHelpOverlayOpensAndCloses(t *testing.T) {
-	m := &model{theme: ui.NewTheme(true), width: 56, height: 16}
+	m := &model{theme: ui.DefaultAppearance().Theme(true), width: 56, height: 16}
 	updated, _ := m.Update(tea.KeyPressMsg{Code: '?', Text: "?"})
 	m = updated.(*model)
 	view := m.View().Content
@@ -338,7 +338,7 @@ func TestHelpOverlayOpensAndCloses(t *testing.T) {
 }
 
 func TestFooterOmitsObviousMovementHints(t *testing.T) {
-	m := &model{theme: ui.NewTheme(true)}
+	m := &model{theme: ui.DefaultAppearance().Theme(true)}
 	for _, pane := range []pane{generalPane, branchPane, sourcePane, detailPane} {
 		t.Run(fmt.Sprint("pane ", pane), func(t *testing.T) {
 			m.focus = pane
@@ -387,7 +387,7 @@ func TestCategoryIsOfferedOnlyWithAGeneralTaskSelected(t *testing.T) {
 }
 
 func TestPriorityReadsFromShapeAsWellAsColour(t *testing.T) {
-	theme := ui.NewTheme(true)
+	theme := ui.DefaultAppearance().Theme(true)
 	marks := map[store.Priority]string{store.PriorityHigh: "●", store.PriorityMedium: "●", store.PriorityLow: "●", store.PriorityNone: "○"}
 	for p, want := range marks {
 		if got := priorityMark(theme.Icons, p); got != want {
@@ -406,7 +406,7 @@ func TestPriorityReadsFromShapeAsWellAsColour(t *testing.T) {
 
 func TestStatusBarDescribesTheHighlightedRow(t *testing.T) {
 	m := &model{
-		theme: ui.NewTheme(true),
+		theme: ui.DefaultAppearance().Theme(true),
 		tasks: taskSet{general: []store.Task{{Text: "Loose", Priority: store.PriorityMedium}, {Text: "Open filed", Category: "Docs"}, {Text: "Filed", Category: "Docs", Done: true}}},
 	}
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})

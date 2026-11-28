@@ -19,7 +19,7 @@ import (
 
 func scannedModel(t *testing.T) *model {
 	t.Helper()
-	m := newModel(t.TempDir(), scan.Exclude{}, nil)
+	m := newModel(t.TempDir(), scan.Exclude{}, nil, ui.DefaultAppearance())
 	m.Update(filesui.ScannedMsg{Matches: []scan.Match{
 		{Path: "app.go", Line: 6, Note: "fix the race", Level: "0"},
 		{Path: "app.go", Line: 3, Note: "retry the request"},
@@ -74,7 +74,7 @@ func TestScreensFitTheTerminal(t *testing.T) {
 }
 
 func TestHeaderShortensTheDirectory(t *testing.T) {
-	m := newModel("/srv/"+strings.Repeat("deep/", 20)+"project", scan.Exclude{}, nil)
+	m := newModel("/srv/"+strings.Repeat("deep/", 20)+"project", scan.Exclude{}, nil, ui.DefaultAppearance())
 	header := ansi.Strip(m.renderHeader(60))
 	if ansi.StringWidth(header) != 60 || !strings.Contains(header, "…") || !strings.Contains(header, "/project") || !strings.HasSuffix(header, "scanning… ") {
 		t.Fatalf("header = %q", header)
@@ -133,7 +133,7 @@ func TestHeaderCountsLevelledTodos(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte("// TODO: plain\n// todo0 urgent\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	m := newModel(dir, scan.Exclude{}, scan.LevelFilter(true, nil))
+	m := newModel(dir, scan.Exclude{}, scan.LevelFilter(true, nil), ui.DefaultAppearance())
 	m.Update(m.files.Scan()())
 	if header := ansi.Strip(m.renderHeader(80)); !strings.HasSuffix(header, "1 levelled TODO ") {
 		t.Fatalf("header = %q", header)
@@ -151,7 +151,7 @@ func TestDetailsStopScrollingAtTheBottomOfTheTerminal(t *testing.T) {
 		{"a resized terminal", strings.Repeat("word ", 150), tea.WindowSizeMsg{Width: 56, Height: 16}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			m := newModel(t.TempDir(), scan.Exclude{}, nil)
+			m := newModel(t.TempDir(), scan.Exclude{}, nil, ui.DefaultAppearance())
 			m.Update(filesui.ScannedMsg{Matches: []scan.Match{{Path: "app.go", Line: 6, Note: c.note}}})
 			if c.resize != nil {
 				m.Update(c.resize)
@@ -173,7 +173,7 @@ func TestTheBrowserFollowsTheTerminalsBackground(t *testing.T) {
 	m := scannedModel(t)
 	// The panel of the browser is the only thing drawn in the border colour.
 	border := func(dark bool) string {
-		return ansi.NewStyle().ForegroundColor(ui.NewTheme(dark).ColorBorder).String() + "╭"
+		return ansi.NewStyle().ForegroundColor(ui.DefaultAppearance().Theme(dark).ColorBorder).String() + "╭"
 	}
 	if view := m.View().Content; !strings.Contains(view, border(true)) {
 		t.Fatalf("the browser is not drawn in the dark theme at first: %q", view)
@@ -181,5 +181,23 @@ func TestTheBrowserFollowsTheTerminalsBackground(t *testing.T) {
 	m.Update(tea.BackgroundColorMsg{Color: color.White})
 	if view := m.View().Content; !strings.Contains(view, border(false)) || strings.Contains(view, border(true)) {
 		t.Fatalf("the browser did not take the light theme: %q", view)
+	}
+}
+
+func TestAppearanceOutlastsABackgroundChange(t *testing.T) {
+	appearance := ui.DefaultAppearance()
+	appearance.Colors.Bar = ui.ColorPair{Light: lipgloss.Color("#010203"), Dark: lipgloss.Color("#040506")}
+	appearance.Icons.Group = "»"
+	m := newModel(t.TempDir(), scan.Exclude{}, nil, appearance)
+	for _, c := range []struct {
+		background color.Color
+		want       color.Color
+	}{{nil, appearance.Colors.Bar.Dark}, {color.White, appearance.Colors.Bar.Light}, {color.Black, appearance.Colors.Bar.Dark}} {
+		if c.background != nil {
+			m.Update(tea.BackgroundColorMsg{Color: c.background})
+		}
+		if m.theme.ColorBar != c.want || m.theme.Icons != appearance.Icons {
+			t.Errorf("on %v, the theme = %v %+v, want %v %+v", c.background, m.theme.ColorBar, m.theme.Icons, c.want, appearance.Icons)
+		}
 	}
 }

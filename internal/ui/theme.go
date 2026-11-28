@@ -10,8 +10,9 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// Theme is the palette for a dark or light terminal background, and the
-// styles built from it. Each model keeps its own, and draws with it.
+// Theme is an Appearance made for a dark or light terminal background: its
+// colours for that background, and the styles built from them. Each model
+// keeps its own, and draws with it.
 type Theme struct {
 	// The palette, each colour named for what it draws.
 	ColorText           color.Color
@@ -73,33 +74,103 @@ var nerdIcons = Icons{
 	NoLevel:    "·",
 }
 
-// NewTheme is the theme for a dark or light terminal background. Until the
-// terminal reports its background, a dark one is the best guess.
-func NewTheme(dark bool) Theme {
-	pick := lipgloss.LightDark(dark)
-	hex := func(light, dark string) color.Color {
-		return pick(lipgloss.Color(light), lipgloss.Color(dark))
+// Appearance is how the dashboard and the file scanner look on either
+// terminal background: the colours and the icons.
+type Appearance struct {
+	Colors Palette
+	Icons  Icons
+}
+
+// Palette has a colour for each part of the screen, for a light and a dark
+// background. Theme's colour fields say what each is for.
+type Palette struct {
+	Text           ColorPair
+	Strong         ColorPair
+	Muted          ColorPair
+	Border         ColorPair
+	Focus          ColorPair
+	Selection      ColorPair
+	SelectionMuted ColorPair
+	Bar            ColorPair
+	Modal          ColorPair
+	Field          ColorPair
+	Code           ColorPair
+	Branch         ColorPair
+	Category       ColorPair
+	Git            ColorPair
+	Error          ColorPair
+	PriorityHigh   ColorPair
+	PriorityMedium ColorPair
+	PriorityLow    ColorPair
+}
+
+// ColorPair is a colour for a light terminal background and one for a dark.
+type ColorPair struct {
+	Light, Dark color.Color
+}
+
+// hexPair is the pair of colours given in hex, such as "#1F2933".
+func hexPair(light, dark string) ColorPair {
+	return ColorPair{Light: lipgloss.Color(light), Dark: lipgloss.Color(dark)}
+}
+
+// DefaultAppearance is the look without any choices of the user's.
+func DefaultAppearance() Appearance {
+	return Appearance{
+		Colors: Palette{
+			Text:           hexPair("#1F2933", "#DCE4EF"),
+			Strong:         hexPair("#111827", "#FFFFFF"),
+			Muted:          hexPair("#5B6778", "#8190A5"),
+			Border:         hexPair("#A0AEC0", "#526177"),
+			Focus:          hexPair("#B7791F", "#F4D35E"),
+			Selection:      hexPair("#C3DAFE", "#2457A6"),
+			SelectionMuted: hexPair("#4A5568", "#B6C2D3"),
+			Bar:            hexPair("#E2E8F0", "#17253A"),
+			Modal:          hexPair("#F7FAFC", "#111E2F"),
+			Field:          hexPair("#E6ECF3", "#1D2C42"),
+			Code:           hexPair("#B02A73", "#F5A3C7"),
+			Branch:         hexPair("#2F855A", "#80C99B"),
+			Category:       hexPair("#6B46C1", "#B7A4EB"),
+			Git:            hexPair("#C2410C", "#F05032"),
+			Error:          hexPair("#C53030", "#F07777"),
+			PriorityHigh:   hexPair("#C53030", "#F07777"),
+			PriorityMedium: hexPair("#B7791F", "#F4D35E"),
+			PriorityLow:    hexPair("#0E7490", "#7DCFDF"),
+		},
+		Icons: nerdIcons,
 	}
+}
+
+// Theme is a's theme for a dark or light terminal background. Until the
+// terminal reports its background, a dark one is the best guess.
+func (a Appearance) Theme(dark bool) Theme {
+	pick := func(c ColorPair) color.Color {
+		if dark {
+			return c.Dark
+		}
+		return c.Light
+	}
+	p := a.Colors
 	t := Theme{
-		ColorText:           hex("#1F2933", "#DCE4EF"),
-		ColorStrong:         hex("#111827", "#FFFFFF"),
-		ColorMuted:          hex("#5B6778", "#8190A5"),
-		ColorBorder:         hex("#A0AEC0", "#526177"),
-		ColorFocus:          hex("#B7791F", "#F4D35E"),
-		ColorSelection:      hex("#C3DAFE", "#2457A6"),
-		ColorSelectionMuted: hex("#4A5568", "#B6C2D3"),
-		ColorBar:            hex("#E2E8F0", "#17253A"),
-		ColorModal:          hex("#F7FAFC", "#111E2F"),
-		ColorField:          hex("#E6ECF3", "#1D2C42"),
-		ColorCode:           hex("#B02A73", "#F5A3C7"),
-		ColorBranch:         hex("#2F855A", "#80C99B"),
-		ColorCategory:       hex("#6B46C1", "#B7A4EB"),
-		ColorGit:            hex("#C2410C", "#F05032"),
-		ColorError:          hex("#C53030", "#F07777"),
-		ColorPriorityHigh:   hex("#C53030", "#F07777"),
-		ColorPriorityMedium: hex("#B7791F", "#F4D35E"),
-		ColorPriorityLow:    hex("#0E7490", "#7DCFDF"),
-		Icons:               nerdIcons,
+		ColorText:           pick(p.Text),
+		ColorStrong:         pick(p.Strong),
+		ColorMuted:          pick(p.Muted),
+		ColorBorder:         pick(p.Border),
+		ColorFocus:          pick(p.Focus),
+		ColorSelection:      pick(p.Selection),
+		ColorSelectionMuted: pick(p.SelectionMuted),
+		ColorBar:            pick(p.Bar),
+		ColorModal:          pick(p.Modal),
+		ColorField:          pick(p.Field),
+		ColorCode:           pick(p.Code),
+		ColorBranch:         pick(p.Branch),
+		ColorCategory:       pick(p.Category),
+		ColorGit:            pick(p.Git),
+		ColorError:          pick(p.Error),
+		ColorPriorityHigh:   pick(p.PriorityHigh),
+		ColorPriorityMedium: pick(p.PriorityMedium),
+		ColorPriorityLow:    pick(p.PriorityLow),
+		Icons:               a.Icons,
 	}
 	t.TitleStyle = lipgloss.NewStyle().Bold(true).Foreground(t.ColorFocus)
 	t.TaskTitleStyle = lipgloss.NewStyle().Foreground(t.ColorStrong)

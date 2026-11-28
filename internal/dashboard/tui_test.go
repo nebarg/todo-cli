@@ -496,7 +496,7 @@ func TestOnlyCOpensCategoryInput(t *testing.T) {
 			t.Fatalf("c did not open the category input (index=%v)", index)
 		}
 	}
-	if help := ansi.Strip(renderHelp(ui.NewTheme(true))); strings.Contains(help, "c l") {
+	if help := ansi.Strip(renderHelp(ui.DefaultAppearance().Theme(true))); strings.Contains(help, "c l") {
 		t.Fatalf("help still lists l: %s", help)
 	}
 }

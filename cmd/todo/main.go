@@ -166,7 +166,7 @@ func runDashboard(out io.Writer, file string, repo project.Repo, excludes []stri
 	if err != nil {
 		return usageError(err.Error())
 	}
-	m, err := dashboard.New(file, repo, filesui.New(cwd, exclude, nil))
+	m, err := dashboard.New(file, repo, filesui.New(cwd, exclude, nil), ui.DefaultAppearance())
 	if err != nil {
 		return err
 	}

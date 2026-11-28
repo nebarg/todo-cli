@@ -42,6 +42,7 @@ type model struct {
 	all              *allTasksView // nil unless the All tasks view is open
 	general          groupList
 	branch           groupList
+	appearance       ui.Appearance // the look the theme is made from on either background
 	theme            ui.Theme
 	focus            pane
 	detailFrom       pane
@@ -60,17 +61,22 @@ type model struct {
 }
 
 // New makes the dashboard for the task file in repo, its Files tab showing
-// files. It fails if the task file or README.md can't be read.
-func New(file string, repo project.Repo, files filesui.Model) (tea.Model, error) {
+// files, drawn with appearance. It fails if the task file or README.md can't
+// be read.
+func New(file string, repo project.Repo, files filesui.Model, appearance ui.Appearance) (tea.Model, error) {
 	m, err := newModel(file, repo, files)
 	if err != nil {
 		return nil, err
 	}
+	m.appearance = appearance
+	m.setTheme(appearance.Theme(true))
 	return m, nil
 }
 
+// newModel is the dashboard as New makes it, with the default appearance.
 func newModel(file string, repo project.Repo, files filesui.Model) (*model, error) {
-	m := &model{file: file, project: repo, theme: ui.NewTheme(true), width: 100, height: 30, files: files, mac: runtime.GOOS == "darwin"}
+	appearance := ui.DefaultAppearance()
+	m := &model{file: file, project: repo, appearance: appearance, theme: appearance.Theme(true), width: 100, height: 30, files: files, mac: runtime.GOOS == "darwin"}
 	m.layoutFiles()
 	// Before the dashboard is drawn, Git is asked directly.
 	m.setBranches(branchState(repo))
@@ -102,7 +108,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			o.resize(m.theme, msg.Width)
 		}
 	case tea.BackgroundColorMsg:
-		m.setTheme(ui.NewTheme(msg.IsDark()))
+		m.setTheme(m.appearance.Theme(msg.IsDark()))
 	case tea.KeyboardEnhancementsMsg:
 		m.keyboardEnhanced = msg.SupportsKeyDisambiguation()
 	case filesui.ScannedMsg:

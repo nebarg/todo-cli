@@ -178,7 +178,7 @@ func TestCategoriesAndBranchesDrillDown(t *testing.T) {
 }
 
 func TestArrowOpensDetailsAndEscapeReturnsToList(t *testing.T) {
-	m := &model{tasks: taskSet{general: []store.Task{{Text: "First task"}}}, theme: ui.NewTheme(true), width: 100, height: 30}
+	m := &model{tasks: taskSet{general: []store.Task{{Text: "First task"}}}, theme: ui.DefaultAppearance().Theme(true), width: 100, height: 30}
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 	m = updated.(*model)
 	if m.focus != detailPane || m.detailFrom != generalPane {
@@ -422,7 +422,7 @@ func TestTwoTogglesBetweenBranchListAndCurrentBranch(t *testing.T) {
 }
 
 func TestFilesTabKeysReachTheBrowser(t *testing.T) {
-	m := &model{theme: ui.NewTheme(true)}
+	m := &model{theme: ui.DefaultAppearance().Theme(true)}
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
 	m.files.Update(filesui.ScannedMsg{Matches: []scan.Match{
 		{Path: "a.go", Line: 1, Note: "urgent", Level: "0"},

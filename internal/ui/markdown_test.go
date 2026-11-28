@@ -105,7 +105,7 @@ func TestMarkersOutsideMarkdownStayAsWritten(t *testing.T) {
 }
 
 func TestInlineDrawsSpansInTheBaseStyle(t *testing.T) {
-	theme := NewTheme(true)
+	theme := DefaultAppearance().Theme(true)
 	base := lipgloss.NewStyle().Foreground(theme.ColorStrong).Background(theme.ColorSelection)
 	got := theme.Inline("Fix **login** in `auth.go` *soon* ~~or not~~", base)
 	want := base.Render("Fix ") + base.Bold(true).Render("login") + base.Render(" in ") +
@@ -121,7 +121,7 @@ func TestInlineDrawsSpansInTheBaseStyle(t *testing.T) {
 
 func TestStruckTextIsGreyedOut(t *testing.T) {
 	for _, dark := range []bool{true, false} {
-		theme := NewTheme(dark)
+		theme := DefaultAppearance().Theme(dark)
 		for _, base := range []lipgloss.Style{theme.TaskTitleStyle, lipgloss.NewStyle().Foreground(theme.ColorStrong), lipgloss.NewStyle()} {
 			want := base.Foreground(theme.ColorMuted).Strikethrough(true).Render("gone")
 			if got := theme.Inline("~~gone~~", base); got != want {
@@ -138,7 +138,7 @@ func TestStruckTextIsGreyedOut(t *testing.T) {
 
 func TestGreyedOutCodeStaysGrey(t *testing.T) {
 	for _, dark := range []bool{true, false} {
-		theme := NewTheme(dark)
+		theme := DefaultAppearance().Theme(dark)
 		for _, base := range []lipgloss.Style{theme.MutedStyle, theme.SelectedDoneStyle} {
 			want := base.Background(theme.ColorField).Render(" go test ")
 			if got := theme.Inline("`go test`", base); got != want {
@@ -154,14 +154,14 @@ func TestGreyedOutCodeStaysGrey(t *testing.T) {
 }
 
 func TestInlineReplacesControlCharacters(t *testing.T) {
-	got := ansi.Strip(NewTheme(true).Inline("a\x1b[31mb\tc", lipgloss.NewStyle()))
+	got := ansi.Strip(DefaultAppearance().Theme(true).Inline("a\x1b[31mb\tc", lipgloss.NewStyle()))
 	if got != "a [31mb c" {
 		t.Errorf("Inline kept control characters: %q", got)
 	}
 }
 
 func TestMarkdownLinesLeaveCodeBlocksAsWritten(t *testing.T) {
-	theme := NewTheme(true)
+	theme := DefaultAppearance().Theme(true)
 	for _, c := range []struct {
 		name, text string
 		want       []string
