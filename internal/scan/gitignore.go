@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/nebarg/todo-cli/internal/xdg"
 )
 
 // ignoreRule is one pattern from a gitignore file.
@@ -157,7 +159,7 @@ func globalIgnoreFile() string {
 	}
 	value, ok := lastConfigValue(userConfigFiles(home), "core", "excludesfile")
 	if !ok {
-		return filepath.Join(userConfigDir(home), "git", "ignore")
+		return filepath.Join(xdg.ConfigHome(home), "git", "ignore")
 	}
 	if rest, ok := strings.CutPrefix(value, "~/"); ok {
 		return filepath.Join(home, rest)
@@ -177,21 +179,13 @@ func ignoresCase(root string) bool {
 	return configBool(value)
 }
 
-// userConfigDir is $XDG_CONFIG_HOME, or ~/.config without it.
-func userConfigDir(home string) string {
-	if config := os.Getenv("XDG_CONFIG_HOME"); config != "" {
-		return config
-	}
-	return filepath.Join(home, ".config")
-}
-
 // userConfigFiles are the user's Git configuration files, in the order Git
 // reads them. The system configuration and includes aren't read.
 func userConfigFiles(home string) []string {
 	if global := os.Getenv("GIT_CONFIG_GLOBAL"); global != "" {
 		return []string{global}
 	}
-	return []string{filepath.Join(userConfigDir(home), "git", "config"), filepath.Join(home, ".gitconfig")}
+	return []string{filepath.Join(xdg.ConfigHome(home), "git", "config"), filepath.Join(home, ".gitconfig")}
 }
 
 // lastConfigValue finds a key's value in the last of files that sets it,

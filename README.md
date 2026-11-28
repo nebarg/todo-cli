@@ -8,8 +8,8 @@
 
 Both read [todo-system](https://github.com/archtechx/todo-system)'s categories (`todo@auth`) and levels (`todo0`, `todo1`). You can [read why this is a pretty cool system](https://stancl.substack.com/p/organizing-todos-in-code) on Samuel's blog.
 
-> [!WARNING]
-> The Git and branch icons need a [Nerd Font](https://www.nerdfonts.com/) in your terminal; without one they show as empty boxes.
+> [!NOTE]
+> The Git and branch icons need a [Nerd Font](https://www.nerdfonts.com/) in your terminal; without one they show as empty boxes. To use icons any font has, set `icons = unicode` in the [config file](#colours-and-icons).
 
 ## Install
 
@@ -228,6 +228,7 @@ Flags come first, and everything after them is the task. Quote a task with an ap
 | `-e`, `--exclude dir` | Skip a directory in the Files tab. See [Skipping directories](#skipping-directories) |
 | `--clear-done` | Remove done tasks, with their subtasks, and done subtasks |
 | `--clear-missing` | Remove the tasks of branches Git doesn't have locally, open or done, with their headings. Needs Git |
+| `--default-config` | Print a [config file](#colours-and-icons) with every setting at its default |
 | `--version` | Print the version |
 | `-h`, `--help` | Show usage |
 
@@ -359,6 +360,35 @@ A CI step that fails while any levelled TODOs remain:
 | `-h`, `--help` | Show usage |
 
 Errors, such as a missing directory, exit 2.
+
+## Colours and icons
+
+`todo` and `todo-scan` read their colours and icons from `~/.config/todo/config`, or `todo/config` in `$XDG_CONFIG_HOME`. Without the file they look as they do out of the box. To start one with every setting at its default, each explained:
+
+```sh
+mkdir -p ~/.config/todo
+todo --default-config > ~/.config/todo/config
+```
+
+As in [Ghostty](https://ghostty.org/docs/config), each line is `key = value`, a line starting with `#` is a comment, and a key with no value is its default. For example:
+
+```ini
+# Icons any font has, rather than a Nerd Font's
+icons = unicode
+
+# A colour for both backgrounds, or one for each
+priority-high = #FF5F5F
+selection = light:#C3DAFE,dark:#2457A6
+
+# An ANSI colour from 0 to 15 follows your terminal's theme
+branch = 2
+```
+
+- **Colours** are `#RRGGBB`, or an ANSI colour from 0 to 255. A colour applies on light and dark backgrounds, and `light:COLOUR,dark:COLOUR` gives one for each; leave either out to keep its default. todo uses the one for your terminal's background.
+- **Icons**: `icons` picks a set, `nerd` (the default), `unicode` or `ascii`, and an `icon-` key, such as `icon-done = x`, replaces one icon of whichever set. An icon must be one cell wide. Some fonts draw a glyph, such as an emoji, wider than it measures, which puts rows out of line.
+- **Font and size** are your terminal's, so set them in its own config.
+
+A setting todo doesn't know, or can't read, stops the dashboard and the `todo-scan` browser with its line number; adding and clearing tasks, `--list` and `--check` don't read the file.
 
 ## Development
 

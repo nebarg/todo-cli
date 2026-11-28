@@ -149,6 +149,7 @@ func TestRun(t *testing.T) {
 		}
 	}
 	t.Chdir(dir)
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir()) // without a config file
 	version := "todo-scan " + buildinfo.Version() + "\n"
 	for _, c := range []struct {
 		args        string
@@ -178,6 +179,39 @@ func TestRun(t *testing.T) {
 	var out, errOut strings.Builder
 	if status := run(t.Context(), []string{"--help"}, &out, &errOut); status != exitClean || !strings.HasPrefix(out.String(), "Usage:") || errOut.Len() > 0 {
 		t.Fatalf("--help = %d, %q, %q", status, out.String(), errOut.String())
+	}
+}
+
+// A broken config file stops only the browser, which draws with it.
+func TestBrokenConfigStopsOnlyTheBrowser(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte("// TODO: later\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	configFile := filepath.Join(xdg, "todo", "config")
+	if err := os.MkdirAll(filepath.Dir(configFile), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(configFile, []byte("icons = emoji\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		args, out, errOut string
+		status            int
+	}{
+		{"", "", configFile + `:1: icons: "emoji" isn't an icon set: want nerd, unicode or ascii` + "\n", exitError},
+		{"--list", "a.go:1: // TODO: later\n", "", exitClean},
+		{"--check", "1 TODO\n", "", exitFound},
+	} {
+		t.Run(c.args, func(t *testing.T) {
+			var out, errOut strings.Builder
+			if status := run(t.Context(), strings.Fields(c.args), &out, &errOut); out.String() != c.out || errOut.String() != c.errOut || status != c.status {
+				t.Fatalf("got %q, %q, %d\nwant %q, %q, %d", out.String(), errOut.String(), status, c.out, c.errOut, c.status)
+			}
+		})
 	}
 }
 

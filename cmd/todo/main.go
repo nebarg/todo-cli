@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/nebarg/todo-cli/internal/buildinfo"
+	"github.com/nebarg/todo-cli/internal/config"
 	"github.com/nebarg/todo-cli/internal/dashboard"
 	"github.com/nebarg/todo-cli/internal/filesui"
 	"github.com/nebarg/todo-cli/internal/project"
@@ -28,7 +29,7 @@ import (
 type options struct {
 	file, priority, category, branch string
 	clearDone, clearMissing          bool
-	version                          bool
+	version, defaultConfig           bool
 	excludes                         []string
 }
 
@@ -58,6 +59,7 @@ func newFlags(o *options) *pflag.FlagSet {
 	flags.BoolVar(&o.clearDone, "clear-done", false, "remove done tasks")
 	flags.BoolVar(&o.clearMissing, "clear-missing", false, "remove every task, open ones included, of branches Git doesn't have locally, including ones not created yet")
 	flags.BoolVar(&o.version, "version", false, "print the version")
+	flags.BoolVar(&o.defaultConfig, "default-config", false, "print a config file with every setting at its default, to set colours and icons")
 	flags.StringArrayVarP(&o.excludes, "exclude", "e", nil, "skip a `dir` in the Files tab: a name at any depth, or a path from here; repeat for more (default node_modules and vendor)")
 	return flags
 }
@@ -133,6 +135,10 @@ func runCommand(argv []string, out io.Writer) error {
 		_, err := fmt.Fprintf(out, "todo %s\n", buildinfo.Version())
 		return err
 	}
+	if o.defaultConfig {
+		_, err := fmt.Fprint(out, config.Defaults())
+		return err
+	}
 	args := flags.Args()
 	cmd, err := chooseCommand(o, args)
 	if err != nil {
@@ -166,7 +172,11 @@ func runDashboard(out io.Writer, file string, repo project.Repo, excludes []stri
 	if err != nil {
 		return usageError(err.Error())
 	}
-	m, err := dashboard.New(file, repo, filesui.New(cwd, exclude, nil), ui.DefaultAppearance())
+	appearance, err := config.Load(config.Path())
+	if err != nil {
+		return err
+	}
+	m, err := dashboard.New(file, repo, filesui.New(cwd, exclude, nil), appearance)
 	if err != nil {
 		return err
 	}

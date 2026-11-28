@@ -14,6 +14,7 @@ import (
 	"slices"
 
 	"github.com/nebarg/todo-cli/internal/buildinfo"
+	"github.com/nebarg/todo-cli/internal/config"
 	"github.com/nebarg/todo-cli/internal/scan"
 	"github.com/nebarg/todo-cli/internal/ui"
 	"github.com/spf13/pflag"
@@ -169,7 +170,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if o.list || o.check {
 		return report(ctx, stdout, stderr, o)
 	}
-	err = ui.Run(newModel(o.dir, o.exclude, scan.LevelFilter(o.levels, o.level), ui.DefaultAppearance()), stdout)
+	appearance, err := config.Load(config.Path())
+	if err != nil {
+		return fail(stderr, err)
+	}
+	err = ui.Run(newModel(o.dir, o.exclude, scan.LevelFilter(o.levels, o.level), appearance), stdout)
 	if errors.Is(err, ui.ErrNoTerminal) {
 		err = errors.New("the browser needs a terminal; use --list or --check")
 	}

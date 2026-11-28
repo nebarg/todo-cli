@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/nebarg/todo-cli/internal/buildinfo"
+	"github.com/nebarg/todo-cli/internal/config"
 	"github.com/nebarg/todo-cli/internal/project"
 	"github.com/nebarg/todo-cli/internal/project/projecttest"
 )
@@ -169,7 +170,8 @@ func TestScanFlagsAreGone(t *testing.T) {
 }
 
 func TestRun(t *testing.T) {
-	t.Chdir(t.TempDir()) // outside any Git repository
+	t.Chdir(t.TempDir())                     // outside any Git repository
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir()) // without a config file
 	path := filepath.Join(t.TempDir(), "todo.md")
 	if err := os.WriteFile(path, []byte("- [x] Shipped\n"), 0644); err != nil {
 		t.Fatal(err)
@@ -221,6 +223,49 @@ func TestRunVersion(t *testing.T) {
 	}
 	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("--version wrote the task file: %v", err)
+	}
+}
+
+func TestRunDefaultConfig(t *testing.T) {
+	t.Chdir(t.TempDir()) // outside any Git repository
+	var out, errOut strings.Builder
+	if status := run([]string{"--default-config"}, &out, &errOut); out.String() != config.Defaults() || errOut.Len() > 0 || status != 0 {
+		t.Fatalf("got %q, %q, %d\nwant the defaults, \"\", 0", out.String(), errOut.String(), status)
+	}
+	if _, err := os.Stat("todo.md"); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("--default-config wrote the task file: %v", err)
+	}
+}
+
+// A broken config file stops only the dashboard, which draws with it: adding
+// and clearing tasks print plain text, so they go on as without one.
+func TestBrokenConfigStopsOnlyTheDashboard(t *testing.T) {
+	t.Chdir(t.TempDir()) // outside any Git repository
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	configFile := filepath.Join(xdg, "todo", "config")
+	if err := os.MkdirAll(filepath.Dir(configFile), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(configFile, []byte("text = red\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "todo.md")
+	for _, c := range []struct {
+		args, out, errOut string
+		status            int
+	}{
+		{"-f " + path, "", configFile + `:1: text: "red" isn't a colour: want #RRGGBB, or an ANSI colour from 0 to 255` + "\n", 1},
+		{"-f " + path + " Fix the bug", "Added task: Fix the bug\n", "", 0},
+		{"-f " + path + " --clear-done", "No done tasks\n", "", 0},
+		{"--default-config", config.Defaults(), "", 0},
+	} {
+		t.Run(c.args, func(t *testing.T) {
+			var out, errOut strings.Builder
+			if status := run(strings.Fields(c.args), &out, &errOut); out.String() != c.out || errOut.String() != c.errOut || status != c.status {
+				t.Fatalf("got %q, %q, %d\nwant %q, %q, %d", out.String(), errOut.String(), status, c.out, c.errOut, c.status)
+			}
+		})
 	}
 }
 
