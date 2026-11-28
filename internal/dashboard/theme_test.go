@@ -102,7 +102,7 @@ func TestViewsDrawTheThemesIcons(t *testing.T) {
 	}
 	m.width, m.height = 100, 30
 	runCmd(t, m, m.checkBranches())
-	custom := ui.Icons{ui.IconGit: "¤", ui.IconBranch: "§", ui.IconDone: "√", ui.IconPriority: "◉", ui.IconNoPriority: "◌",
+	custom := ui.Icons{ui.IconGit: "¤", ui.IconBranch: "§", ui.IconDone: "√", ui.IconPriorityHigh: "△", ui.IconPriorityMedium: "◈", ui.IconPriorityLow: "▽", ui.IconNoPriority: "◌",
 		ui.IconGroup: "»", ui.IconDetails: "†", ui.IconWarning: "‼", ui.IconNoLevel: "∙"}
 	appearance := ui.DefaultAppearance()
 	defaults := appearance.Icons
@@ -189,6 +189,33 @@ func withoutColor(t *testing.T, s string) string {
 		t.Fatal(err)
 	}
 	return b.String()
+}
+
+func TestPrioritiesReadApartWithoutColor(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "todo.md")
+	if err := os.WriteFile(path, []byte("- [ ] urgent !high\n- [ ] soon !medium\n- [ ] later !low\n- [ ] whenever\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := newModel(path, project.Repo{}, testFiles())
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Update(tea.ColorProfileMsg{Profile: colorprofile.Ascii})
+	lines := strings.Split(ansi.Strip(withoutColor(t, m.View().Content)), "\n")
+	marks := map[string]string{} // each mark drawn, and the task it marks
+	for _, task := range []string{"urgent", "soon", "later", "whenever"} {
+		for _, line := range lines {
+			if words := strings.Fields(strings.Trim(line, "│ ")); len(words) == 2 && words[1] == task {
+				if other, ok := marks[words[0]]; ok {
+					t.Errorf("%q and %q are both marked %q", other, task, words[0])
+				}
+				marks[words[0]] = task
+			}
+		}
+	}
+	if len(marks) != 4 {
+		t.Fatalf("found marks %q in:\n%s", marks, strings.Join(lines, "\n"))
+	}
 }
 
 func TestSelectionShowsWithoutColor(t *testing.T) {

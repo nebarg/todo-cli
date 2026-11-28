@@ -31,7 +31,7 @@ func distinctAppearance() Appearance {
 			Dark:  color.RGBA{G: uint8(r + 1), A: 0xff},
 		}
 	}
-	a.Icons = Icons{IconGit: "g", IconBranch: "b", IconDone: "d", IconPriority: "p", IconNoPriority: "n", IconGroup: "r", IconDetails: "e", IconWarning: "w", IconNoLevel: "l"}
+	a.Icons = Icons{IconGit: "g", IconBranch: "b", IconDone: "d", IconPriorityHigh: "p", IconPriorityMedium: "q", IconPriorityLow: "s", IconNoPriority: "n", IconGroup: "r", IconDetails: "e", IconWarning: "w", IconNoLevel: "l"}
 	return a
 }
 

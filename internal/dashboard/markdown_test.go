@@ -44,7 +44,7 @@ func TestTaskListShowsMarkdownFormatting(t *testing.T) {
 		t.Fatalf("the task is not the second row: %+v", m.rows(generalPane))
 	}
 	plain := ansi.Strip(m.View().Content)
-	if !strings.Contains(plain, "● Fix login in  auth.go ") || strings.Contains(plain, "**") || strings.Contains(plain, "`") {
+	if !strings.Contains(plain, "▲ Fix login in  auth.go ") || strings.Contains(plain, "**") || strings.Contains(plain, "`") {
 		t.Errorf("task row shows its Markdown markers:\n%s", plain)
 	}
 
@@ -57,7 +57,7 @@ func TestTaskListShowsMarkdownFormatting(t *testing.T) {
 	if got := ansi.StringWidth(selected); got != 60 {
 		t.Errorf("selected row width = %d, want 60", got)
 	}
-	if cut := ansi.Strip(renderTaskRow(m.theme, navigationRow{todo: task}, 15, false)); cut != "● Fix login…  ›" {
+	if cut := ansi.Strip(renderTaskRow(m.theme, navigationRow{todo: task}, 15, false)); cut != "▲ Fix login…  ›" {
 		t.Errorf("narrow row = %q", cut)
 	}
 	done := task
@@ -156,7 +156,7 @@ func TestAllTasksShowMarkdownFormatting(t *testing.T) {
 	m := markdownModel(t)
 	pressKey(t, m, "i")
 	view := m.View().Content
-	if plain := ansi.Strip(view); !strings.Contains(plain, "● Fix login in  auth.go : Check the  redirect  carefully:") {
+	if plain := ansi.Strip(view); !strings.Contains(plain, "▲ Fix login in  auth.go : Check the  redirect  carefully:") {
 		t.Errorf("All tasks shows the Markdown markers:\n%s", plain)
 	}
 	if lipgloss.Width(view) != m.width {

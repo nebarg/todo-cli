@@ -49,7 +49,7 @@ func TestSubtasksShowUnderTheirTask(t *testing.T) {
 	render := func() string {
 		return m.renderNavigationPane(m.rows(generalPane), m.general.cursor, generalPane, 60, 20)
 	}
-	want := `▸ auth +0/1 │\n│ +│\n│ ● Ship login +│\n│   ○ Write the form +│\n│   ✓ Add the route +│\n│ ● Other +│\n│ ✓ Old task +│\n│   ○ Left open +│`
+	want := `▸ auth +0/1 │\n│ +│\n│ ▲ Ship login +│\n│   ○ Write the form +│\n│   ✓ Add the route +│\n│ ▼ Other +│\n│ ✓ Old task +│\n│   ○ Left open +│`
 	if view := ansi.Strip(render()); !regexp.MustCompile(want).MatchString(view) {
 		t.Fatalf("subtasks are not indented under their tasks:\n%s", view)
 	}

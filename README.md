@@ -111,7 +111,7 @@ A branch Git doesn't have locally shows as `⚠ branch-name not in Git` in red, 
 
 | Mark | Meaning |
 | --- | --- |
-| `●` | Priority: red high, yellow medium, cyan low |
+| `▲` `◆` `▼` | Priority high, medium and low, in red, yellow and cyan |
 | `○` | No priority |
 | `✓` | Done |
 | `›` | Has details |

@@ -129,13 +129,18 @@ func priorityStyle(theme ui.Theme, p store.Priority) lipgloss.Style {
 	return lipgloss.NewStyle().Bold(p != store.PriorityNone).Foreground(color)
 }
 
-// priorityMark marks an open task with a priority, whose colour then tells
-// the levels apart, or without one.
+// priorityMark marks an open task with its priority, or as having none. Each
+// priority has a mark of its own, so they read apart without their colours.
 func priorityMark(theme ui.Theme, p store.Priority) string {
-	if p == store.PriorityNone {
-		return theme.Icon(ui.IconNoPriority)
+	switch p {
+	case store.PriorityHigh:
+		return theme.Icon(ui.IconPriorityHigh)
+	case store.PriorityMedium:
+		return theme.Icon(ui.IconPriorityMedium)
+	case store.PriorityLow:
+		return theme.Icon(ui.IconPriorityLow)
 	}
-	return theme.Icon(ui.IconPriority)
+	return theme.Icon(ui.IconNoPriority)
 }
 
 // view draws tasks in the view's order, marking those of a branch missing

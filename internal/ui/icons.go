@@ -10,7 +10,9 @@ const (
 	IconGit Icon = iota
 	IconBranch
 	IconDone
-	IconPriority
+	IconPriorityHigh
+	IconPriorityMedium
+	IconPriorityLow
 	IconNoPriority
 	IconGroup
 	IconDetails
@@ -38,15 +40,17 @@ var icons = [IconCount]struct {
 	key, about string
 	glyphs     glyphs
 }{
-	IconGit:        {"icon-git", "Before the current branch in the header", glyphs{"\ue702", "◆", "*"}}, // the Git logo in a Nerd Font
-	IconBranch:     {"icon-branch", "Before a branch name", glyphs{"\uf418", "⎇", "~"}},                 // the Octicons branch in a Nerd Font
-	IconDone:       {"icon-done", "A done task", glyphs{"✓", "✓", "x"}},
-	IconPriority:   {"icon-priority", "An open task with a priority, in its priority's colour", glyphs{"●", "●", "*"}},
-	IconNoPriority: {"icon-no-priority", "An open task without a priority", glyphs{"○", "○", "o"}},
-	IconGroup:      {"icon-group", "A category, branch or heading that holds tasks", glyphs{"▸", "▸", ">"}},
-	IconDetails:    {"icon-details", "After a task that has details", glyphs{"›", "›", ">"}},
-	IconWarning:    {"icon-warning", "A branch Git doesn't have", glyphs{"⚠", "⚠", "!"}},
-	IconNoLevel:    {"icon-no-level", "A TODO comment without a todo-system level", glyphs{"·", "·", "."}},
+	IconGit:            {"icon-git", "Before the current branch in the header", glyphs{"\ue702", "◇", "*"}}, // the Git logo in a Nerd Font
+	IconBranch:         {"icon-branch", "Before a branch name", glyphs{"\uf418", "⎇", "~"}},                 // the Octicons branch in a Nerd Font
+	IconDone:           {"icon-done", "A done task", glyphs{"✓", "✓", "x"}},
+	IconPriorityHigh:   {"icon-priority-high", "An open task with high priority", glyphs{"▲", "▲", "^"}},
+	IconPriorityMedium: {"icon-priority-medium", "An open task with medium priority", glyphs{"◆", "◆", "+"}},
+	IconPriorityLow:    {"icon-priority-low", "An open task with low priority", glyphs{"▼", "▼", "-"}},
+	IconNoPriority:     {"icon-no-priority", "An open task without a priority", glyphs{"○", "○", "o"}},
+	IconGroup:          {"icon-group", "A category, branch or heading that holds tasks", glyphs{"▸", "▸", ">"}},
+	IconDetails:        {"icon-details", "After a task that has details", glyphs{"›", "›", ">"}},
+	IconWarning:        {"icon-warning", "A branch Git doesn't have", glyphs{"⚠", "⚠", "!"}},
+	IconNoLevel:        {"icon-no-level", "A TODO comment without a todo-system level", glyphs{"·", "·", "."}},
 }
 
 // String is i's key in the config file, such as "icon-done".

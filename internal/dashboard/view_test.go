@@ -161,7 +161,7 @@ func TestTaskDetailsShownOnDetailPage(t *testing.T) {
 func TestTaskRowsColourPriorityOnTheBullet(t *testing.T) {
 	theme := ui.DefaultAppearance().Theme(ui.Terminal{})
 	for p, want := range map[store.Priority]struct{ foreground, mark string }{
-		"high": {"240;119;119", "●"}, "medium": {"244;211;94", "●"}, "low": {"125;207;223", "●"},
+		"high": {"240;119;119", "▲"}, "medium": {"244;211;94", "◆"}, "low": {"125;207;223", "▼"},
 	} {
 		foreground, mark := want.foreground, want.mark
 		t.Run(string(p), func(t *testing.T) {
@@ -393,7 +393,7 @@ func TestCategoryIsOfferedOnlyWithAGeneralTaskSelected(t *testing.T) {
 
 func TestPriorityReadsFromShapeAsWellAsColour(t *testing.T) {
 	theme := ui.DefaultAppearance().Theme(ui.Terminal{})
-	marks := map[store.Priority]string{store.PriorityHigh: "●", store.PriorityMedium: "●", store.PriorityLow: "●", store.PriorityNone: "○"}
+	marks := map[store.Priority]string{store.PriorityHigh: "▲", store.PriorityMedium: "◆", store.PriorityLow: "▼", store.PriorityNone: "○"}
 	for p, want := range marks {
 		if got := priorityMark(theme, p); got != want {
 			t.Errorf("priorityMark(%q) = %q, want %q", p, got, want)
@@ -404,7 +404,7 @@ func TestPriorityReadsFromShapeAsWellAsColour(t *testing.T) {
 	if ansi.Strip(status) != "Open  ·  High priority" || !strings.HasSuffix(status, theme.Fg(ui.RolePriorityHigh).Render("High priority")) {
 		t.Fatalf("status bar = %q", status)
 	}
-	if help := ansi.Strip(renderHelp(theme)); !regexp.MustCompile(`quit[ │]*\n[│ ]*\n[│ ]*Priority  ● high  ● medium  ● low`).MatchString(help) {
+	if help := ansi.Strip(renderHelp(theme)); !regexp.MustCompile(`quit[ │]*\n[│ ]*\n[│ ]*Priority  ▲ high  ◆ medium  ▼ low`).MatchString(help) {
 		t.Fatalf("help lacks the priority legend: %s", help)
 	}
 }
