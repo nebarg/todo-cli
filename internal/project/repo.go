@@ -133,25 +133,26 @@ const taskFile = "todo.md"
 // there whose name differs only in case, such as TODO.md, so a project's own
 // task file is used rather than a second one made beside it.
 func (r Repo) DefaultFile() string {
-	dir := cmp.Or(r.Root, ".")
-	return filepath.Join(dir, existingTaskFile(dir))
+	return FindFile(cmp.Or(r.Root, "."), taskFile)
 }
 
-// existingTaskFile is the name to use for dir's task file. A directory that
-// can't be listed gets todo.md, so reading the task file reports the problem.
-func existingTaskFile(dir string) string {
+// FindFile is the path of the file called name in dir: name itself if dir
+// has it, or else a file there whose name differs only in case, as a file
+// system that ignores case would find. With neither, or a directory that
+// can't be listed, it is name, so reading the file reports the problem.
+func FindFile(dir, name string) string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return taskFile
+		return filepath.Join(dir, name)
 	}
 	var other string
 	for _, entry := range entries {
-		switch name := entry.Name(); {
-		case name == taskFile:
-			return taskFile
-		case other == "" && !entry.IsDir() && strings.EqualFold(name, taskFile):
-			other = name
+		switch found := entry.Name(); {
+		case found == name:
+			return filepath.Join(dir, name)
+		case other == "" && !entry.IsDir() && strings.EqualFold(found, name):
+			other = found
 		}
 	}
-	return cmp.Or(other, taskFile)
+	return filepath.Join(dir, cmp.Or(other, name))
 }

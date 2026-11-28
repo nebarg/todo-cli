@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -396,5 +397,39 @@ func TestReadmeSubtasksShowUnderTheirParents(t *testing.T) {
 	pressKey(t, m, "r")
 	if !regexp.MustCompile(`\n│ · Other +│\n│ ✓ Parent +│\n│   0 Deep sub +│\n│   · First sub +│\n│   ✓ Done sub +│\n│ ✓ Finished parent +│\n│   · Open under finished +│`).MatchString(view()) {
 		t.Fatalf("reload did not move the done parent with its subtasks:\n%s", view())
+	}
+}
+
+func TestReadmeOfAnyCaseIsRead(t *testing.T) {
+	dir := t.TempDir()
+	path, readme := filepath.Join(dir, "todo.md"), filepath.Join(dir, "readme.md")
+	if err := os.WriteFile(path, nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(readme, []byte("# TODO\n\n- [ ] Lowercase\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := newModel(path, project.Repo{}, testFiles())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := readmeTitles(m.tasks.readme); got != "Lowercase" {
+		t.Fatalf("README tasks = %q, want the task in readme.md", got)
+	}
+	pressKey(t, m, "right")
+	pressKey(t, m, "d")
+	if got := readFile(t, readme); got != "# TODO\n\n- [x] Lowercase\n" {
+		t.Fatalf("readme.md after d = %q", got)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	if !slices.Equal(names, []string{"readme.md", "todo.md"}) {
+		t.Fatalf("files = %q, want readme.md kept under its own name", names)
 	}
 }

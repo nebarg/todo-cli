@@ -387,8 +387,10 @@ const subtaskStaysPut = "A subtask keeps its task's category; c on the task move
 // task; the README is edited in an editor.
 const readmeReadOnly = "README.md tasks can only be marked done or reopened; e opens the file"
 
+// readmeFile is the README beside the task file, README.md in any case.
+// It is looked for each time, so a README renamed or added shows up.
 func (m *model) readmeFile() string {
-	return filepath.Join(filepath.Dir(m.file), "README.md")
+	return project.FindFile(filepath.Dir(m.file), "README.md")
 }
 
 func (m *model) openReadme() tea.Cmd {

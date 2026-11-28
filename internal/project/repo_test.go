@@ -67,3 +67,19 @@ func TestDefaultFilePrefersTodoMd(t *testing.T) {
 		t.Fatalf("project file = %q, want todo.md", got)
 	}
 }
+
+func TestFindFileTakesTheNameInAnyCase(t *testing.T) {
+	dir := t.TempDir()
+	if got := FindFile(dir, "README.md"); got != filepath.Join(dir, "README.md") {
+		t.Fatalf("missing file = %q, want the name as given", got)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "readme.md"), nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if got := FindFile(dir, "README.md"); got != filepath.Join(dir, "readme.md") {
+		t.Fatalf("file = %q, want the existing readme.md", got)
+	}
+	if got := FindFile(filepath.Join(dir, "missing"), "README.md"); got != filepath.Join(dir, "missing", "README.md") {
+		t.Fatalf("file in a missing directory = %q, want the name as given", got)
+	}
+}
