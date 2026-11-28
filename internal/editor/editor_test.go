@@ -3,7 +3,6 @@ package editor
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -12,9 +11,6 @@ import (
 // TestCommandRunsTheEditorInTheShell runs stand-in editors, in a directory
 // with a space in its name, and checks the arguments each one receives.
 func TestCommandRunsTheEditorInTheShell(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Windows runs the editor without sh")
-	}
 	dir := filepath.Join(t.TempDir(), "My Editor")
 	received := filepath.Join(t.TempDir(), "args")
 	for _, name := range []string{"vim", "code", "nano"} {
@@ -56,9 +52,6 @@ func TestCommandRunsTheEditorInTheShell(t *testing.T) {
 }
 
 func TestCommandFallsBackToVi(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Windows runs the editor without sh")
-	}
 	t.Setenv("VISUAL", "")
 	t.Setenv("EDITOR", "")
 	want := []string{"sh", "-c", `vi "$@"`, "vi", "+12", "/tmp/TODO.md"}

@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -216,9 +215,6 @@ func TestBrokenConfigStopsOnlyTheBrowser(t *testing.T) {
 }
 
 func TestListPrintsControlCharactersAsSpaces(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Windows file names can't hold control characters")
-	}
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "a\x1b[2J.go"), []byte("// TODO: tidy \x1b]0;pwned\x07up\n"), 0644); err != nil {
 		t.Fatal(err)

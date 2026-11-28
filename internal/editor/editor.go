@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -30,11 +29,6 @@ func Command(path string, line int) *exec.Cmd {
 	}
 	if editor == "" {
 		editor = "vi"
-	}
-	if runtime.GOOS == "windows" {
-		// Without sh to run it, the editor's value is split at spaces.
-		parts := strings.Fields(editor)
-		return exec.Command(parts[0], append(parts[1:], fileArgs(parts[0], path, line)...)...)
 	}
 	// As Git does, sh runs the editor, so its value can quote a path with
 	// spaces and add arguments of its own.
