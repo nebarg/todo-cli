@@ -59,20 +59,14 @@ type readmeItem struct {
 // another is a subtask.
 func parseReadme(lines []string) []ReadmeTask {
 	var tasks []ReadmeTask
-	var details [][]string                     // each task's detail lines, as written
-	var parents []readmeItem                   // the list items enclosing a line, outermost first
-	todoLevel, heading, inCode := 0, "", false // todoLevel is 0 outside a TODO section
+	var details [][]string      // each task's detail lines, as written
+	var parents []readmeItem    // the list items enclosing a line, outermost first
+	todoLevel, heading := 0, "" // todoLevel is 0 outside a TODO section
+	code := codeLines(lines)
 	for i, raw := range lines {
-		if strings.HasPrefix(raw, "```") {
-			inCode, parents = !inCode, nil
-			continue
-		}
-		if inCode {
-			continue
-		}
 		// Like todo-system, only unindented headings count, so a "# comment"
 		// in an indented code block doesn't end the section.
-		if level, name, ok := parseHeading(raw); ok && strings.HasPrefix(raw, "#") {
+		if level, name, ok := parseHeading(raw); ok && !code[i] && strings.HasPrefix(raw, "#") {
 			switch {
 			case todoLevel > 0 && level > todoLevel:
 				heading = name
@@ -87,8 +81,10 @@ func parseReadme(lines []string) []ReadmeTask {
 		if todoLevel == 0 {
 			continue
 		}
+		// A line of code is text, so code in a list item is in its details,
+		// and code against the margin ends the list.
 		parts := taskLine.FindStringSubmatch(raw)
-		isItem := parts != nil && strings.TrimSpace(parts[3]) != ""
+		isItem := !code[i] && parts != nil && strings.TrimSpace(parts[3]) != ""
 		indent := len(taskIndent(raw))
 		if strings.TrimSpace(raw) != "" {
 			parents = enclosing(parents, indent)

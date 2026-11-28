@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
+	"github.com/nebarg/todo-cli/internal/fence"
 )
 
 // Inline draws text in style with its Markdown bold, italic, strikethrough
@@ -59,44 +60,15 @@ func (t Theme) code(style lipgloss.Style) lipgloss.Style {
 // fenced code blocks, which are shown as written.
 func (t Theme) MarkdownLines(text string) []string {
 	var lines []string
-	fence := ""
+	var code fence.Tracker
 	for line := range strings.SplitSeq(text, "\n") {
-		switch {
-		case fence != "":
+		if code.InCode(line) {
 			lines = append(lines, CleanDisplay(line))
-			if closesFence(line, fence) {
-				fence = ""
-			}
-		case openingFence(line) != "":
-			fence = openingFence(line)
-			lines = append(lines, CleanDisplay(line))
-		default:
+		} else {
 			lines = append(lines, t.Inline(line, lipgloss.NewStyle()))
 		}
 	}
 	return lines
-}
-
-// openingFence is the run of three or more backticks or tildes that opens a
-// fenced code block on line, or "" when line doesn't open one.
-func openingFence(line string) string {
-	line = strings.TrimLeft(line, " ")
-	for _, marker := range []string{"`", "~"} {
-		rest := strings.TrimLeft(line, marker)
-		run := line[:len(line)-len(rest)]
-		// A backtick in the info string makes the line inline code instead.
-		if len(run) >= 3 && (marker == "~" || !strings.Contains(rest, "`")) {
-			return run
-		}
-	}
-	return ""
-}
-
-// closesFence is true when line ends the block fence opened: a run of the
-// same marker at least as long, and nothing else.
-func closesFence(line, fence string) bool {
-	line = strings.TrimSpace(line)
-	return strings.HasPrefix(line, fence) && strings.Trim(line, fence[:1]) == ""
 }
 
 // span is a run of text with one formatting.

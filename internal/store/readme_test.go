@@ -289,3 +289,29 @@ func TestReadmeTaskRoundTripsThroughToggle(t *testing.T) {
 		t.Fatalf("README = %q", got)
 	}
 }
+
+func TestReadmeCodeBlocksHoldNoTasks(t *testing.T) {
+	readme := "# TODO\n\n- [ ] real\n\n~~~md\n- [ ] in a tilde fence\n~~~\n\n" +
+		"- [ ] item with code\n\n  ```md\n  - [ ] in an indented fence\n  ```\n- [ ] after\n"
+	tasks := ParseReadme([]byte(readme))
+	type want struct {
+		line    int
+		text    string
+		subtask bool
+		details string
+	}
+	wants := []want{
+		{2, "real", false, ""},
+		{8, "item with code", false, "```md\n- [ ] in an indented fence\n```"},
+		{13, "after", false, ""},
+	}
+	if len(tasks) != len(wants) {
+		t.Fatalf("got %d tasks, want %d: %+v", len(tasks), len(wants), tasks)
+	}
+	for i, w := range wants {
+		got := tasks[i]
+		if got.Line != w.line || got.Text != w.text || got.Subtask != w.subtask || got.Details != w.details {
+			t.Errorf("task %d = line %d %q subtask %v details %q, want %+v", i, got.Line, got.Text, got.Subtask, got.Details, w)
+		}
+	}
+}

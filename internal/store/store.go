@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/nebarg/todo-cli/internal/fence"
 )
 
 var taskLine = regexp.MustCompile(`^([ \t]*- )(?:\[([ xX])\] +)?(.*)$`)
@@ -149,10 +151,11 @@ func (f fileFormat) encode(lines []string) string {
 
 func parseTasks(lines []string) []Task {
 	var tasks []Task
+	entries := outline(lines)
 	branchSectionLevel, branch, category, categoryLine := 0, "", "", -1
 	for i := 0; i < len(lines); i++ {
 		raw := lines[i]
-		if level, name, ok := parseHeading(raw); ok {
+		if level, name := entries[i].level, entries[i].name; level > 0 {
 			if strings.EqualFold(name, "Branches") && (level == 1 || (level == 2 && branchSectionLevel == 0)) {
 				branchSectionLevel, branch, category, categoryLine = level, "", "", -1
 				continue
@@ -168,30 +171,23 @@ func parseTasks(lines []string) []Task {
 			category, categoryLine = NormalizeCategory(name), i
 			continue
 		}
-		parts := taskLine.FindStringSubmatch(raw)
-		if parts == nil || strings.TrimSpace(parts[3]) == "" {
+		if !entries[i].task {
 			continue
 		}
+		parts := taskLine.FindStringSubmatch(raw)
 		t := Task{
 			Line: i, raw: raw, Done: parts[2] == "x" || parts[2] == "X",
 			Branch: branch, Category: category, categoryLine: categoryLine,
 		}
 		t.Text, t.Priority = SplitPriority(parts[3])
-		indent := taskIndent(raw)
 		j := i + 1
-		for ; j < len(lines); j++ {
-			line := lines[j]
-			if _, _, heading := parseHeading(line); heading {
-				break
-			}
-			if parts := taskLine.FindStringSubmatch(line); parts != nil && strings.TrimSpace(parts[3]) != "" && !strings.HasPrefix(line, indent+"  ") {
-				break
-			}
+		for j < len(lines) && entries[j].level == 0 && !entries[j].task {
+			j++
 		}
 		t.bodyStart, t.bodyEnd = i+1, j
 		t.bodyRaw = slices.Clone(lines[t.bodyStart:t.bodyEnd])
 		spans := subtaskSpans(lines, t.bodyStart, t.bodyEnd)
-		t.Details = detailText(outsideSpans(lines, t.bodyStart, t.bodyEnd, spans), indent)
+		t.Details = detailText(outsideSpans(lines, t.bodyStart, t.bodyEnd, spans), taskIndent(raw))
 		tasks = append(tasks, t)
 		for _, span := range spans {
 			tasks = append(tasks, subtask(lines, span, t))
@@ -201,14 +197,55 @@ func parseTasks(lines []string) []Task {
 	return tasks
 }
 
+// entry is what a line of a task file is to its outline.
+type entry struct {
+	level int    // the level of a heading that starts a section, otherwise 0
+	name  string // that heading's name
+	task  bool   // whether the line starts a task that isn't under another
+}
+
+// outline finds the lines that start sections and the lines that start tasks
+// that aren't under another. A task runs up to the next of either, so what
+// its details hold stays under it: headings and checkboxes indented into its
+// text, and anything in a fenced code block.
+func outline(lines []string) []entry {
+	entries := make([]entry, len(lines))
+	code := codeLines(lines)
+	inTask, indent := false, ""
+	for i, line := range lines {
+		if code[i] || (inTask && strings.HasPrefix(line, indent+"  ")) {
+			continue
+		}
+		if level, name, ok := parseHeading(line); ok {
+			entries[i] = entry{level: level, name: name}
+			inTask = false
+		} else if parts := taskLine.FindStringSubmatch(line); parts != nil && strings.TrimSpace(parts[3]) != "" {
+			entries[i].task = true
+			inTask, indent = true, taskIndent(line)
+		}
+	}
+	return entries
+}
+
+// codeLines reports which of lines are in fenced code blocks.
+func codeLines(lines []string) []bool {
+	var tracker fence.Tracker
+	code := make([]bool, len(lines))
+	for i, line := range lines {
+		code[i] = tracker.InCode(line)
+	}
+	return code
+}
+
 // subtaskSpans finds the subtasks in lines[start:end], a task's body: each
-// checkbox item in it, from its line up to the next line indented no deeper,
-// or to the body's last line that isn't blank.
+// checkbox item in it outside code, from its line up to the next line
+// indented no deeper, or to the body's last line that isn't blank.
 func subtaskSpans(lines []string, start, end int) [][2]int {
 	var spans [][2]int
+	code := codeLines(lines[start:end])
 	for i := start; i < end; i++ {
 		parts := taskLine.FindStringSubmatch(lines[i])
-		if parts == nil || parts[2] == "" || strings.TrimSpace(parts[3]) == "" {
+		if code[i-start] || parts == nil || parts[2] == "" || strings.TrimSpace(parts[3]) == "" {
 			continue
 		}
 		indent := len(taskIndent(lines[i]))
@@ -588,44 +625,43 @@ const anyLevel = 6
 // index of the first line from there on that is a heading of level maxLevel
 // or shallower, or len(lines) if none is.
 func nextHeading(lines []string, from, maxLevel int) int {
-	for i := from; i < len(lines); i++ {
-		if level, _, ok := parseHeading(lines[i]); ok && level <= maxLevel {
-			return i
+	for i, e := range outline(lines)[from:] {
+		if e.level > 0 && e.level <= maxLevel {
+			return from + i
 		}
 	}
 	return len(lines)
 }
 
 func findBranchesSection(lines []string) (int, int, int) {
-	for i, line := range lines {
-		level, name, ok := parseHeading(line)
-		if !ok || !strings.EqualFold(name, "Branches") || (level != 1 && level != 2) {
+	for i, e := range outline(lines) {
+		if (e.level != 1 && e.level != 2) || !strings.EqualFold(e.name, "Branches") {
 			continue
 		}
-		return i, nextHeading(lines, i+1, level), level
+		return i, nextHeading(lines, i+1, e.level), e.level
 	}
 	return -1, -1, 0
 }
 
 func findBranchSection(lines []string, start, end, level int, branch string) (int, int) {
+	entries := outline(lines)
 	for i := start + 1; i < end; i++ {
-		currentLevel, name, ok := parseHeading(lines[i])
-		if !ok || currentLevel != level+1 || name != branch {
+		if entries[i].level != level+1 || entries[i].name != branch {
 			continue
 		}
-		return i, nextHeading(lines[:end], i+1, currentLevel)
+		return i, nextHeading(lines[:end], i+1, level+1)
 	}
 	return -1, -1
 }
 
 func findCategorySection(lines []string, category string) (int, int) {
 	branchesEnd := -1
-	for i, line := range lines {
+	for i, e := range outline(lines) {
 		if i < branchesEnd {
 			continue
 		}
-		level, name, ok := parseHeading(line)
-		if !ok {
+		level, name := e.level, e.name
+		if level == 0 {
 			continue
 		}
 		if strings.EqualFold(name, "Branches") && (level == 1 || level == 2) {
@@ -736,8 +772,7 @@ func removeEmptyCategoryHeading(lines []string, selected Task) []string {
 		return lines
 	}
 	start := selected.categoryLine
-	_, name, ok := parseHeading(lines[start])
-	if !ok || !strings.EqualFold(NormalizeCategory(name), selected.Category) {
+	if e := outline(lines)[start]; e.level == 0 || !strings.EqualFold(NormalizeCategory(e.name), selected.Category) {
 		return lines
 	}
 	end := nextHeading(lines, start+1, anyLevel)
