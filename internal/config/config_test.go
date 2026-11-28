@@ -58,6 +58,23 @@ func TestColourSettings(t *testing.T) {
 	}
 }
 
+func TestBackgroundSetting(t *testing.T) {
+	for _, c := range []struct {
+		content string
+		want    ui.Background
+	}{
+		{"", ui.BackgroundAuto},
+		{"background = light", ui.BackgroundLight},
+		{"background = dark", ui.BackgroundDark},
+		{"background = auto", ui.BackgroundAuto},
+		{"background = dark\nbackground =", ui.BackgroundAuto},
+	} {
+		if got := load(t, c.content).Background; got != c.want {
+			t.Errorf("%q: background = %d, want %d", c.content, got, c.want)
+		}
+	}
+}
+
 func TestEveryColourHasItsOwnKey(t *testing.T) {
 	var content strings.Builder
 	for r := range ui.RoleCount {
@@ -149,6 +166,7 @@ func TestBadSettingsAreReportedWithTheirLine(t *testing.T) {
 		{"a side given twice", "text = light:#FF0000,light:#0000FF", "text: light is given twice"},
 		{"a bad colour for one side", "text = light:#FF0000,dark:blue", `text: "blue" isn't a colour`},
 		{"an unknown icon set", "icons = emoji", `icons: "emoji" isn't an icon set`},
+		{"an unknown background", "background = dim", `background: "dim" isn't a background`},
 		{"an icon two characters long", "icon-done = ok", `icon-done: "ok" is 2 cells wide; an icon must be 1`},
 		{"a wide icon", "icon-done = 界", `icon-done: "界" is 2 cells wide`},
 		{"a zero-width icon", "icon-done = \u200b", `icon-done: "\u200b" is 0 cells wide`},

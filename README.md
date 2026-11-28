@@ -385,6 +385,7 @@ branch = 2
 ```
 
 - **Colours** are `#RRGGBB`, or an ANSI colour from 0 to 255. A colour applies on light and dark backgrounds, and `light:COLOUR,dark:COLOUR` gives one for each; leave either out to keep its default. todo uses the one for your terminal's background.
+- **Background**: `background = light` or `dark` uses that background's colours whatever the terminal reports, and `auto`, the default, asks the terminal.
 - **Without colour**, with `NO_COLOR` set or in a terminal that draws none, the selected row is shown in reverse video.
 - **Icons**: `icons` picks a set, `nerd` (the default), `unicode` or `ascii`, and an `icon-` key, such as `icon-done = x`, replaces one icon of whichever set. An icon must be one cell wide. Some fonts draw a glyph, such as an emoji, wider than it measures, which puts rows out of line.
 - **Font and size** are your terminal's, so set them in its own config.

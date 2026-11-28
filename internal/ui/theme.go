@@ -30,11 +30,23 @@ type Theme struct {
 }
 
 // Appearance is how the dashboard and the file scanner look on either
-// terminal background: the colours and the icons.
+// terminal background: the colours, the icons, and the background to pick
+// the colours for.
 type Appearance struct {
-	Colors Palette
-	Icons  Icons
+	Colors     Palette
+	Icons      Icons
+	Background Background
 }
+
+// Background is the terminal background an Appearance picks its colours
+// for: the one the terminal reports, or light or dark whatever it reports.
+type Background int
+
+const (
+	BackgroundAuto Background = iota
+	BackgroundLight
+	BackgroundDark
+)
 
 // DefaultAppearance is the look without any choices of the user's.
 func DefaultAppearance() Appearance {
@@ -44,7 +56,14 @@ func DefaultAppearance() Appearance {
 
 // Theme is a's theme for the terminal it is drawn on.
 func (a Appearance) Theme(term Terminal) Theme {
-	pick := lipgloss.LightDark(!term.Light)
+	light := term.Light
+	switch a.Background {
+	case BackgroundLight:
+		light = true
+	case BackgroundDark:
+		light = false
+	}
+	pick := lipgloss.LightDark(!light)
 	t := Theme{icons: a.Icons, noColor: term.NoColor}
 	for r, pair := range a.Colors {
 		t.colors[r] = pick(pair.Light, pair.Dark)

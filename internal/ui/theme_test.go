@@ -51,6 +51,30 @@ func TestThemeTakesEachColourForItsBackground(t *testing.T) {
 	}
 }
 
+func TestBackgroundOverridesWhatTheTerminalReports(t *testing.T) {
+	for _, c := range []struct {
+		background               Background
+		terminalLight, wantLight bool
+	}{
+		{BackgroundAuto, false, false},
+		{BackgroundAuto, true, true},
+		{BackgroundLight, false, true},
+		{BackgroundLight, true, true},
+		{BackgroundDark, false, false},
+		{BackgroundDark, true, false},
+	} {
+		a := distinctAppearance()
+		a.Background = c.background
+		want := a.Colors[RoleText].Dark
+		if c.wantLight {
+			want = a.Colors[RoleText].Light
+		}
+		if got := a.Theme(Terminal{Light: c.terminalLight}).Color(RoleText); got != want {
+			t.Errorf("background %d on a terminal reporting light %v: text = %v, want %v", c.background, c.terminalLight, got, want)
+		}
+	}
+}
+
 func TestThemeBuildsItsStylesAndIconsFromTheAppearance(t *testing.T) {
 	a := distinctAppearance()
 	theme := a.Theme(Terminal{})

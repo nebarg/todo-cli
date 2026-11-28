@@ -58,7 +58,8 @@ type settings struct {
 	// icons are the icon keys' values, "" for an icon left to its set. They
 	// are kept until the set is known, so the two can be given in either
 	// order.
-	icons ui.Icons
+	icons      ui.Icons
+	background ui.Background
 }
 
 // parse reads the config file called name, whose contents are data.
@@ -80,7 +81,7 @@ func parse(name, data string) (ui.Appearance, error) {
 			icons[i] = icon
 		}
 	}
-	return ui.Appearance{Colors: s.colors, Icons: icons}, nil
+	return ui.Appearance{Colors: s.colors, Icons: icons, Background: s.background}, nil
 }
 
 // apply reads one line of the config file. A setting given again replaces
@@ -110,6 +111,14 @@ func (s *settings) apply(line string, defaults ui.Palette) error {
 			}
 		}
 		s.icons[i] = value
+		return nil
+	}
+	if name == backgroundKey {
+		background, ok := backgrounds[cmp.Or(value, defaultBackground)]
+		if !ok {
+			return fmt.Errorf("background: %q isn't a background: want auto, light or dark", value)
+		}
+		s.background = background
 		return nil
 	}
 	if name == iconsKey {

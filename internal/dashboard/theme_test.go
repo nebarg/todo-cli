@@ -138,6 +138,20 @@ func TestViewsDrawTheThemesIcons(t *testing.T) {
 	}
 }
 
+func TestASetBackgroundOutlastsTheTerminals(t *testing.T) {
+	appearance := ui.DefaultAppearance()
+	appearance.Background = ui.BackgroundDark
+	dashboard, err := New(filepath.Join(t.TempDir(), "todo.md"), project.Repo{}, testFiles(), appearance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := dashboard.(*model)
+	m.Update(tea.BackgroundColorMsg{Color: color.White})
+	if got, want := m.theme.Color(ui.RoleText), appearance.Colors[ui.RoleText].Dark; got != want {
+		t.Fatalf("with background = dark, a light terminal gave text %v, want %v", got, want)
+	}
+}
+
 func TestAppearanceOutlastsABackgroundChange(t *testing.T) {
 	appearance := ui.DefaultAppearance()
 	appearance.Colors[ui.RolePriorityHigh] = ui.ColorPair{Light: lipgloss.Color("#010203"), Dark: lipgloss.Color("#040506")}

@@ -19,6 +19,11 @@ const defaultsHeader = `# todo's config file, read by todo and todo-scan from to
 # background as it starts.
 `
 
+const backgroundHeader = `
+# The background the colours are picked for: auto asks the terminal, and
+# light or dark uses that background's colours, whatever the terminal says.
+`
+
 const iconsHeader = `
 # The icon set: nerd needs a Nerd Font for the Git and branch icons, which
 # unicode and ascii don't.
@@ -37,6 +42,8 @@ func Defaults() string {
 	defaults := ui.DefaultAppearance()
 	var b strings.Builder
 	b.WriteString(defaultsHeader)
+	b.WriteString(backgroundHeader)
+	fmt.Fprintf(&b, "%s = %s\n", backgroundKey, defaultBackground)
 	for r := range ui.RoleCount {
 		fmt.Fprintf(&b, "\n# %s\n%s = %s\n", r.About(), r, formatPair(defaults.Colors[r]))
 	}

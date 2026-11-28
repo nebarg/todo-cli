@@ -24,3 +24,17 @@ func iconNamed(key string) (ui.Icon, bool) {
 
 // iconsKey picks a set of icons by name, as ui.IconSet reads it.
 const iconsKey = "icons"
+
+// backgroundKey picks the background the colours are for, by one of the
+// names in backgrounds.
+const backgroundKey = "background"
+
+// defaultBackground is backgroundKey's value without a setting: whatever
+// background the terminal reports.
+const defaultBackground = "auto"
+
+var backgrounds = map[string]ui.Background{
+	defaultBackground: ui.BackgroundAuto,
+	"light":           ui.BackgroundLight,
+	"dark":            ui.BackgroundDark,
+}
