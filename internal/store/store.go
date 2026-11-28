@@ -5,6 +5,7 @@ package store
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -798,13 +799,20 @@ func removeEmptyBranchHeading(lines []string, branch string) []string {
 }
 
 // readFileAndMode reads the file at path and its permissions, so a write can
-// keep them. A missing file's error matches os.ErrNotExist.
+// keep them. Both come from one open of the file, so they can't come from two
+// files if it is replaced meanwhile. A missing file's error matches
+// os.ErrNotExist.
 func readFileAndMode(path string) ([]byte, os.FileMode, error) {
-	data, err := os.ReadFile(path)
+	f, err := os.Open(path)
 	if err != nil {
 		return nil, 0, err
 	}
-	info, err := os.Stat(path)
+	defer func() { _ = f.Close() }() // Read-only, so a close error cannot lose data.
+	info, err := f.Stat()
+	if err != nil {
+		return nil, 0, err
+	}
+	data, err := io.ReadAll(f)
 	if err != nil {
 		return nil, 0, err
 	}
