@@ -103,6 +103,7 @@ func (w *walker) walk(rel string, scope ignoreScope) error {
 		name := entry.Name()
 		segments[len(segments)-1] = name
 		switch child := filepath.Join(rel, name); {
+		case name == ".git": // Git never lists it, whether it is a directory or a file.
 		case entry.IsDir():
 			if w.exclude.skipsDir(child) || scope.ignores(segments, true) {
 				continue
@@ -121,11 +122,11 @@ func (w *walker) walk(rel string, scope ignoreScope) error {
 
 // repoScope starts the scope of a repository at its root.
 func (w *walker) repoScope(root string) ignoreScope {
-	return ignoreScope{
-		inRepo:   true,
-		foldCase: ignoresCase(root),
-		rules:    withIgnoreFile(w.global, filepath.Join(root, ".git", "info", "exclude"), 0),
+	scope := ignoreScope{inRepo: true, foldCase: ignoresCase(root), rules: w.global}
+	if common, ok := gitCommonDir(root); ok {
+		scope.rules = withIgnoreFile(scope.rules, filepath.Join(common, "info", "exclude"), 0)
 	}
+	return scope
 }
 
 // enclosingScope finds the repository the scanned directory is in, with the

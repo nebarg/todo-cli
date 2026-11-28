@@ -175,8 +175,48 @@ func ignoresCase(root string) bool {
 	if home, err := os.UserHomeDir(); err == nil {
 		files = userConfigFiles(home)
 	}
-	value, _ := lastConfigValue(append(files, filepath.Join(root, ".git", "config")), "core", "ignorecase")
+	if common, ok := gitCommonDir(root); ok {
+		files = append(files, filepath.Join(common, "config"))
+	}
+	value, _ := lastConfigValue(files, "core", "ignorecase")
 	return configBool(value)
+}
+
+// gitCommonDir finds the Git directory that holds the info/exclude file and
+// configuration of the repository at root. That is .git, unless it is a file
+// naming the Git directory, as in a linked worktree, a submodule or a
+// repository made with --separate-git-dir. A linked worktree's Git directory
+// names the main repository's in its commondir file. It reports false if
+// there is none to be found.
+func gitCommonDir(root string) (string, bool) {
+	dotGit := filepath.Join(root, ".git")
+	if info, err := os.Stat(dotGit); err != nil {
+		return "", false
+	} else if info.IsDir() {
+		return dotGit, true
+	}
+	content, err := os.ReadFile(dotGit)
+	if err != nil {
+		return "", false
+	}
+	line, _, _ := strings.Cut(string(content), "\n")
+	gitDir, ok := strings.CutPrefix(line, "gitdir:")
+	if !ok {
+		return "", false
+	}
+	gitDir = resolveFrom(root, strings.TrimSpace(gitDir))
+	if common, err := os.ReadFile(filepath.Join(gitDir, "commondir")); err == nil {
+		return resolveFrom(gitDir, strings.TrimSpace(string(common))), true
+	}
+	return gitDir, true
+}
+
+// resolveFrom makes path, which may be relative to dir, absolute.
+func resolveFrom(dir, path string) string {
+	if filepath.IsAbs(path) {
+		return path
+	}
+	return filepath.Join(dir, path)
 }
 
 // userConfigFiles are the user's Git configuration files, in the order Git
