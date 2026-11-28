@@ -46,26 +46,35 @@ func (r Repo) CurrentBranch() string {
 	return branch
 }
 
-// LocalBranchState lists local branches, sorted, and the current branch in
-// one pass. verified is false when there is no Git repository to check
-// against.
+// LocalBranchState lists local branches, sorted, and the current branch,
+// asking Git once unless no branch is checked out. verified is false when
+// there is no Git repository to check against.
 func (r Repo) LocalBranchState() (branches []string, current string, verified bool) {
 	if r.Root == "" {
 		return nil, "", false
 	}
-	output, err := gitOutput(r.Root, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+	// %(HEAD) is "*" for the checked-out branch and " " for the others.
+	output, err := gitOutput(r.Root, "for-each-ref", "--format=%(HEAD) %(refname:short)", "refs/heads")
 	if err != nil {
 		return nil, "", false
 	}
-	for branch := range strings.SplitSeq(output, "\n") {
-		if branch != "" {
-			branches = append(branches, branch)
+	for line := range strings.SplitSeq(output, "\n") {
+		branch, checkedOut := strings.CutPrefix(strings.TrimSpace(line), "* ")
+		if branch == "" {
+			continue
+		}
+		branches = append(branches, branch)
+		if checkedOut {
+			current = branch
 		}
 	}
-	current = r.CurrentBranch()
-	// An unborn current branch has no ref yet, but is still the active branch.
-	if current != "" && !slices.Contains(branches, current) {
-		branches = append(branches, current)
+	// With no branch marked, HEAD is detached or on an unborn branch, which
+	// has no ref yet but is still the active branch.
+	if current == "" {
+		current = r.CurrentBranch()
+		if current != "" {
+			branches = append(branches, current)
+		}
 	}
 	slices.Sort(branches)
 	return branches, current, true
