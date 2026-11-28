@@ -390,13 +390,13 @@ func TestPriorityReadsFromShapeAsWellAsColour(t *testing.T) {
 	theme := ui.NewTheme(true)
 	marks := map[store.Priority]string{store.PriorityHigh: "●", store.PriorityMedium: "●", store.PriorityLow: "●", store.PriorityNone: "○"}
 	for p, want := range marks {
-		if got := priorityMark(p); got != want {
+		if got := priorityMark(theme.Icons, p); got != want {
 			t.Errorf("priorityMark(%q) = %q, want %q", p, got, want)
 		}
 	}
 	// The status bar names the priority in words, in its colour but not bold.
 	status := taskStatus(theme, store.Task{Text: "Urgent", Priority: store.PriorityHigh})
-	if ansi.Strip(status) != "Open  ·  High priority" || !strings.HasSuffix(status, lipgloss.NewStyle().Foreground(theme.ColorHigh).Render("High priority")) {
+	if ansi.Strip(status) != "Open  ·  High priority" || !strings.HasSuffix(status, lipgloss.NewStyle().Foreground(theme.ColorPriorityHigh).Render("High priority")) {
 		t.Fatalf("status bar = %q", status)
 	}
 	if help := ansi.Strip(renderHelp(theme)); !regexp.MustCompile(`quit[ │]*\n[│ ]*\n[│ ]*Priority  ● high  ● medium  ● low`).MatchString(help) {
@@ -430,7 +430,7 @@ func TestStatusBarDescribesTheHighlightedRow(t *testing.T) {
 	if got := bottom(); got != "Done  ·  No priority" {
 		t.Fatalf("done task status = %q", got)
 	}
-	if task, _ := m.selectedTask(); !strings.HasPrefix(taskStatus(m.theme, task), lipgloss.NewStyle().Foreground(m.theme.ColorGreen).Render("Done")) {
+	if task, _ := m.selectedTask(); !strings.HasPrefix(taskStatus(m.theme, task), lipgloss.NewStyle().Foreground(m.theme.ColorBranch).Render("Done")) {
 		t.Fatalf("done task status isn't green: %q", taskStatus(m.theme, task))
 	}
 	m.focus = sourcePane

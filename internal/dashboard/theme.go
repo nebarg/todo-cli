@@ -1,7 +1,8 @@
 package dashboard
 
-// Nerd Font glyphs: the Octicons branch and the Git logo.
-const (
-	branchIcon = "\uf418"
-	gitIcon    = "\ue702"
-)
+import "github.com/nebarg/todo-cli/internal/ui"
+
+// branchLabel names a branch with the branch icon before it.
+func branchLabel(icons ui.Icons, name string) string {
+	return icons.Branch + " " + name
+}

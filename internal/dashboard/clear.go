@@ -39,7 +39,7 @@ func (m *model) clearScope() ([]store.Task, string) {
 		if m.branch.open == (group{}) {
 			return m.tasks.branches, "Branches"
 		}
-		return rowTasks(m.rows(branchPane)), branchIcon + " " + m.branch.open.name
+		return rowTasks(m.rows(branchPane)), branchLabel(m.theme.Icons, m.branch.open.name)
 	}
 	return nil, ""
 }
@@ -196,7 +196,7 @@ func renderConfirmation(theme ui.Theme, title string, notes []string, action str
 	}
 	lines = append(lines, "", theme.RenderHints([]ui.KeyHint{{Key: "y", Label: action}, {Key: "esc", Label: "cancel"}}))
 	return lipgloss.NewStyle().Padding(0, 2).
-		Border(lipgloss.RoundedBorder()).BorderForeground(theme.ColorHigh).BorderBackground(theme.ColorModal).
+		Border(lipgloss.RoundedBorder()).BorderForeground(theme.ColorError).BorderBackground(theme.ColorModal).
 		Background(theme.ColorModal).Render(ui.OnBackground(strings.Join(lines, "\n"), theme.ColorModal))
 }
 

@@ -178,6 +178,21 @@ func TestLongZeroLevelsAreShortened(t *testing.T) {
 	}
 }
 
+func TestListDrawsTheThemesIcons(t *testing.T) {
+	theme := ui.NewTheme(true)
+	theme.Icons.Group, theme.Icons.NoLevel = "»", "∙"
+	m := scanned(
+		scan.Match{Path: "a.go", Line: 1, Note: "levelled", Level: "1"},
+		scan.Match{Path: "a.go", Line: 2, Note: "no level"},
+		scan.Match{Path: "b.css", Line: 2, Note: "styled", Category: "responsive"},
+	)
+	m.SetTheme(theme)
+	m.SetSize(80, 8)
+	if pane := ansi.Strip(m.View()); !strings.Contains(pane, "» responsive") || !strings.Contains(pane, "∙ no level") || strings.Contains(pane, "▸") {
+		t.Fatalf("list doesn't draw the theme's icons:\n%s", pane)
+	}
+}
+
 func TestListShowsTheTodoBeforeItsFile(t *testing.T) {
 	theme := ui.NewTheme(true)
 	long := "ebuyer_site/private/common/classes/Blocks/BlockPage.class.php"
@@ -214,7 +229,7 @@ func TestListShowsTheTodoBeforeItsFile(t *testing.T) {
 		t.Fatalf("category status = %q", status)
 	}
 	styled := m.View()
-	if !strings.Contains(styled, lipgloss.NewStyle().Foreground(theme.ColorHigh).Render("000 ")) || !strings.Contains(styled, lipgloss.NewStyle().Foreground(theme.ColorMedium).Render("1   ")) {
+	if !strings.Contains(styled, lipgloss.NewStyle().Foreground(theme.ColorPriorityHigh).Render("000 ")) || !strings.Contains(styled, lipgloss.NewStyle().Foreground(theme.ColorPriorityMedium).Render("1   ")) {
 		t.Error("zero levels are not red, or numbered levels not yellow")
 	}
 	m.cursor = 3

@@ -13,11 +13,11 @@ import (
 	"github.com/nebarg/todo-cli/internal/ui"
 )
 
-const missingBranchStatus = "⚠ Branch not in Git"
-
-// detailsMark ends the row of a task that has details. It differs from the
-// "…" of a cut-off title, and is in common monospace fonts.
-const detailsMark = "›"
+// missingBranchStatus warns that a branch's tasks are for a branch Git
+// doesn't have.
+func missingBranchStatus(icons ui.Icons) string {
+	return icons.Warning + " Branch not in Git"
+}
 
 func (m *model) View() tea.View {
 	width, height := m.size()
@@ -103,7 +103,7 @@ func (m *model) renderProject(width int) string {
 		return ""
 	}
 	bar := lipgloss.NewStyle().Background(m.theme.ColorBar)
-	icon := gitIcon + " "
+	icon := m.theme.Icons.Git + " "
 	repo := ""
 	if m.project.Root != "" {
 		repo = filepath.Base(m.project.Root) + "  "
@@ -117,7 +117,7 @@ func (m *model) renderProject(width int) string {
 		return ""
 	}
 	return bar.Foreground(m.theme.ColorText).Render(repo) + bar.Foreground(m.theme.ColorGit).Render(icon) +
-		bar.Foreground(m.theme.ColorGreen).Render(ansi.Truncate(m.project.Branch, branchWidth, "…")+"  ")
+		bar.Foreground(m.theme.ColorBranch).Render(ansi.Truncate(m.project.Branch, branchWidth, "…")+"  ")
 }
 
 func (m *model) renderTabs() string {
@@ -240,7 +240,7 @@ func (m *model) breadcrumb(kind pane) []string {
 	switch kind {
 	case branchPane:
 		if m.branch.open != (group{}) {
-			return []string{"Branches", branchIcon + " " + m.branch.open.name}
+			return []string{"Branches", branchLabel(m.theme.Icons, m.branch.open.name)}
 		}
 		return []string{"Branches"}
 	case detailPane:
@@ -264,7 +264,7 @@ func (m *model) panelStatus() string {
 	if !m.viewingMissingBranch() {
 		return status
 	}
-	warning := m.theme.StatusBarStyle.Render(missingBranchStatus)
+	warning := m.theme.StatusBarStyle.Render(missingBranchStatus(m.theme.Icons))
 	if status == "" {
 		return warning
 	}
@@ -359,7 +359,7 @@ func (m *model) taskList() ([]navigationRow, int) {
 // green, or Open.
 func completionStatus(theme ui.Theme, done bool) string {
 	if done {
-		return lipgloss.NewStyle().Foreground(theme.ColorGreen).Render("Done")
+		return lipgloss.NewStyle().Foreground(theme.ColorBranch).Render("Done")
 	}
 	return lipgloss.NewStyle().Foreground(theme.ColorText).Render("Open")
 }
@@ -460,19 +460,19 @@ func firstTaskAfterGroups(rows []navigationRow) int {
 }
 
 func renderGroupRow(theme ui.Theme, item navigationRow, width int, selected, current bool) string {
-	row := ui.GroupRow{Marker: "▸ ", Name: item.name, NoteStyle: theme.MutedStyle.Italic(true), Count: fmt.Sprintf("%d/%d", item.completed, item.count)}
+	row := ui.GroupRow{Marker: theme.Icons.Group + " ", Name: item.name, NoteStyle: theme.MutedStyle.Italic(true), Count: fmt.Sprintf("%d/%d", item.completed, item.count)}
 	switch {
 	case item.missingGitBranch:
-		row.Marker, row.Note = "⚠ ", "not in Git"
-		row.NameStyle = lipgloss.NewStyle().Foreground(theme.ColorHigh)
+		row.Marker, row.Note = theme.Icons.Warning+" ", "not in Git"
+		row.NameStyle = lipgloss.NewStyle().Foreground(theme.ColorError)
 		row.NoteStyle = row.NameStyle.Italic(true)
 		row.KeepColour = item.kind == rowBranch
 	case current:
 		row.Note = "current"
-		row.NameStyle = lipgloss.NewStyle().Foreground(theme.ColorGreen)
+		row.NameStyle = lipgloss.NewStyle().Foreground(theme.ColorBranch)
 		row.KeepColour = item.kind == rowBranch
 	case item.kind == rowCategory:
-		row.NameStyle = lipgloss.NewStyle().Foreground(theme.ColorPurple)
+		row.NameStyle = lipgloss.NewStyle().Foreground(theme.ColorCategory)
 	}
 	return row.Render(theme, width, selected)
 }
@@ -485,13 +485,13 @@ func renderTaskRow(theme ui.Theme, row navigationRow, width int, selected bool) 
 // greyed out while its task is done.
 func todoRow(theme ui.Theme, row navigationRow) taskRow {
 	t := row.todo
-	mark, markStyle := priorityMark(t.Priority), theme.MutedStyle
+	mark, markStyle := priorityMark(theme.Icons, t.Priority), theme.MutedStyle
 	if t.Priority != store.PriorityNone {
 		markStyle = priorityStyle(theme, t.Priority)
 	}
 	suffix := ""
 	if strings.TrimSpace(t.Details) != "" {
-		suffix = detailsMark
+		suffix = theme.Icons.Details
 	}
 	return taskRow{indent: rowIndent(t.Subtask), mark: mark, markStyle: markStyle, text: t.Text, suffix: suffix, done: t.Done, muted: row.parentDone}
 }
@@ -525,13 +525,13 @@ func renderReadmeTaskRow(theme ui.Theme, row navigationRow, width, levelWidth in
 // instead. A subtask is indented, and greyed out while its parent is done.
 func readmeRow(theme ui.Theme, row navigationRow, levelWidth int) taskRow {
 	t := row.readme
-	mark, markStyle := priorityMark(store.PriorityNone), theme.MutedStyle
+	mark, markStyle := priorityMark(theme.Icons, store.PriorityNone), theme.MutedStyle
 	if levelWidth > 0 {
 		mark, markStyle = theme.LevelMark(t.Level)
 	}
 	suffix := ""
 	if t.Details != "" {
-		suffix = detailsMark
+		suffix = theme.Icons.Details
 	}
 	return taskRow{indent: rowIndent(t.Subtask), mark: mark, markStyle: markStyle, markWidth: levelWidth, text: t.Text, suffix: suffix, done: t.Done, muted: row.parentDone}
 }
@@ -559,7 +559,7 @@ func (r taskRow) Render(theme ui.Theme, width int, selected bool) string {
 	textStyle := lipgloss.NewStyle().Foreground(theme.ColorStrong)
 	switch {
 	case r.done:
-		mark, markStyle, textStyle = "✓", theme.MutedStyle, theme.MutedStyle
+		mark, markStyle, textStyle = theme.Icons.Done, theme.MutedStyle, theme.MutedStyle
 	case r.muted:
 		markStyle, textStyle = theme.MutedStyle, theme.MutedStyle
 	}

@@ -120,22 +120,22 @@ func priorityStyle(theme ui.Theme, p store.Priority) lipgloss.Style {
 	color := theme.ColorMuted
 	switch p {
 	case store.PriorityHigh:
-		color = theme.ColorHigh
+		color = theme.ColorPriorityHigh
 	case store.PriorityMedium:
-		color = theme.ColorMedium
+		color = theme.ColorPriorityMedium
 	case store.PriorityLow:
-		color = theme.ColorLow
+		color = theme.ColorPriorityLow
 	}
 	return lipgloss.NewStyle().Bold(p != store.PriorityNone).Foreground(color)
 }
 
-// priorityMark fills an open task's circle when it has a priority, whose
-// colour then tells the levels apart; an empty circle means no priority.
-func priorityMark(p store.Priority) string {
+// priorityMark marks an open task with a priority, whose colour then tells
+// the levels apart, or without one.
+func priorityMark(icons ui.Icons, p store.Priority) string {
 	if p == store.PriorityNone {
-		return "○"
+		return icons.NoPriority
 	}
-	return "●"
+	return icons.Priority
 }
 
 // view draws tasks in the view's order, marking those of a branch missing
@@ -172,19 +172,19 @@ func (v *allTasksView) view(theme ui.Theme, tasks []store.Task, missing func(bra
 		}
 		gone := missing(t.Branch)
 		if t.Branch != "" {
-			scope = branchIcon + " " + t.Branch
+			scope = branchLabel(theme.Icons, t.Branch)
 		}
 		if gone {
-			scope = "⚠ " + t.Branch
+			scope = theme.Icons.Warning + " " + t.Branch
 		}
-		mark, markStyle := priorityMark(t.Priority)+" ", theme.MutedStyle
+		mark, markStyle := priorityMark(theme.Icons, t.Priority)+" ", theme.MutedStyle
 		if t.Priority != store.PriorityNone {
 			markStyle = priorityStyle(theme, t.Priority)
 		}
 		taskStyle := lipgloss.NewStyle().Foreground(theme.ColorStrong)
 		switch {
 		case t.Done:
-			mark, markStyle, taskStyle = "✓ ", theme.MutedStyle, theme.MutedStyle
+			mark, markStyle, taskStyle = theme.Icons.Done+" ", theme.MutedStyle, theme.MutedStyle
 		case parentDone[i]:
 			markStyle, taskStyle = theme.MutedStyle, theme.MutedStyle
 		}
@@ -193,11 +193,11 @@ func (v *allTasksView) view(theme ui.Theme, tasks []store.Task, missing func(bra
 		scopeStyle := theme.MutedStyle
 		switch {
 		case gone:
-			scopeStyle = lipgloss.NewStyle().Foreground(theme.ColorHigh)
+			scopeStyle = lipgloss.NewStyle().Foreground(theme.ColorError)
 		case t.Branch != "":
-			scopeStyle = lipgloss.NewStyle().Foreground(theme.ColorGreen)
+			scopeStyle = lipgloss.NewStyle().Foreground(theme.ColorBranch)
 		case t.Category != "":
-			scopeStyle = lipgloss.NewStyle().Foreground(theme.ColorPurple)
+			scopeStyle = lipgloss.NewStyle().Foreground(theme.ColorCategory)
 		}
 		if selected {
 			markStyle = markStyle.Background(theme.ColorSelection)

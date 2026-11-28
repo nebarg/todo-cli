@@ -495,16 +495,16 @@ func (f *taskModal) branchSuggestions(theme ui.Theme, width int) []string {
 		start := max(0, f.branchCursor-rows+1)
 		for i := start; i < len(choices) && len(lines) < rows; i++ {
 			known := slices.Contains(f.branches, choices[i])
-			mark, label := "  ", branchIcon+" "+choices[i]
+			mark, label := "  ", branchLabel(theme.Icons, choices[i])
 			if !known {
-				label = "⚠ " + choices[i] + " not in Git"
+				label = theme.Icons.Warning + " " + choices[i] + " not in Git"
 			}
 			style := theme.MutedStyle
 			if i == f.branchCursor {
 				mark = "› "
-				style = lipgloss.NewStyle().Foreground(theme.ColorGreen)
+				style = lipgloss.NewStyle().Foreground(theme.ColorBranch)
 				if !known {
-					style = style.Foreground(theme.ColorHigh)
+					style = style.Foreground(theme.ColorError)
 				}
 				if f.field == scopeField {
 					style = style.Background(theme.ColorSelection)
@@ -595,7 +595,7 @@ func (f *taskModal) contentLines(theme ui.Theme, width, height int) []string {
 	}
 	gap := func() { lines = append(lines, "") }
 
-	add(false, theme.Breadcrumb(f.breadcrumb(), "", innerWidth))
+	add(false, theme.Breadcrumb(f.breadcrumb(theme.Icons), "", innerWidth))
 	if !compact {
 		gap()
 	}
@@ -627,26 +627,26 @@ func (f *taskModal) contentLines(theme ui.Theme, width, height int) []string {
 // breadcrumb names what the form adds or edits, and where: a subtask's form
 // puts it under "Task", as the task's details page does, rather than the
 // task's text, which may not fit.
-func (f *taskModal) breadcrumb() []string {
+func (f *taskModal) breadcrumb(icons ui.Icons) []string {
 	switch f.mode {
 	case modalAddGeneral:
 		return []string{"General", "New task"}
 	case modalAddBranch:
 		return []string{"Branches", "New task"}
 	case modalAddSubtask:
-		return append(sectionCrumbs(f.parent.Section), "Task", "New subtask")
+		return append(sectionCrumbs(icons, f.parent.Section), "Task", "New subtask")
 	}
 	if f.subtaskForm() {
-		return append(sectionCrumbs(f.selected.Section), "Task", "Edit subtask")
+		return append(sectionCrumbs(icons, f.selected.Section), "Task", "Edit subtask")
 	}
-	return append(sectionCrumbs(f.selected.Section), "Edit task")
+	return append(sectionCrumbs(icons, f.selected.Section), "Edit task")
 }
 
 // sectionCrumbs names a section as the dashboard's breadcrumbs do.
-func sectionCrumbs(s store.Section) []string {
+func sectionCrumbs(icons ui.Icons, s store.Section) []string {
 	switch {
 	case s.Branch != "":
-		return []string{"Branches", branchIcon + " " + s.Branch}
+		return []string{"Branches", branchLabel(icons, s.Branch)}
 	case s.Category != "":
 		return []string{"General", "@" + s.Category}
 	}
@@ -691,7 +691,7 @@ func (m *model) saveKey() string {
 
 // errorText shows a failed save's error where the key hints would be.
 func errorText(theme ui.Theme, err error, width int) string {
-	return lipgloss.NewStyle().Bold(true).Foreground(theme.ColorHigh).Render(ansi.Truncate(errorStatus(err), width, "…"))
+	return lipgloss.NewStyle().Bold(true).Foreground(theme.ColorError).Render(ansi.Truncate(errorStatus(err), width, "…"))
 }
 
 // setTheme restyles the form's fields for theme.

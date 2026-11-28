@@ -117,8 +117,8 @@ func firstTodoAfterGroups(rows []row) int {
 
 func groupRow(theme ui.Theme, r row) ui.GroupRow {
 	return ui.GroupRow{
-		Marker: "▸ ", Name: r.category, Count: fmt.Sprint(r.count),
-		NameStyle: lipgloss.NewStyle().Foreground(theme.ColorPurple),
+		Marker: theme.Icons.Group + " ", Name: r.category, Count: fmt.Sprint(r.count),
+		NameStyle: lipgloss.NewStyle().Foreground(theme.ColorCategory),
 	}
 }
 

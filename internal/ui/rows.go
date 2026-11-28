@@ -46,11 +46,11 @@ func (g GroupRow) Render(theme Theme, width int, selected bool) string {
 func (t Theme) LevelMark(l string) (string, lipgloss.Style) {
 	switch {
 	case l == "":
-		return "·", t.MutedStyle
+		return t.Icons.NoLevel, t.MutedStyle
 	case level.Zeros(l):
-		return LevelLabel(l), lipgloss.NewStyle().Foreground(t.ColorHigh)
+		return LevelLabel(l), lipgloss.NewStyle().Foreground(t.ColorPriorityHigh)
 	}
-	return LevelLabel(l), lipgloss.NewStyle().Foreground(t.ColorMedium)
+	return LevelLabel(l), lipgloss.NewStyle().Foreground(t.ColorPriorityMedium)
 }
 
 // LevelLabel keeps a level short: four or more zeros are written as 0x4 up

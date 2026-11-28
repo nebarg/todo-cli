@@ -180,7 +180,7 @@ func TestIndexTaskActionsAndPriorityPalette(t *testing.T) {
 	if !isOpen[*categoryPrompt](m) || m.all.sort != "priority" {
 		t.Fatal("c should edit the selected task's category without changing sort")
 	}
-	for p, want := range map[store.Priority]color.Color{"high": m.theme.ColorHigh, "medium": m.theme.ColorMedium, "low": m.theme.ColorLow} {
+	for p, want := range map[store.Priority]color.Color{"high": m.theme.ColorPriorityHigh, "medium": m.theme.ColorPriorityMedium, "low": m.theme.ColorPriorityLow} {
 		t.Run(string(p), func(t *testing.T) {
 			if got := priorityStyle(m.theme, p).GetForeground(); got != want {
 				t.Errorf("%s priority color = %v, want %v", p, got, want)

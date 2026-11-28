@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"image/color"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -10,8 +11,15 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/nebarg/todo-cli/internal/project"
+	"github.com/nebarg/todo-cli/internal/project/projecttest"
 	"github.com/nebarg/todo-cli/internal/store"
 	"github.com/nebarg/todo-cli/internal/ui"
+)
+
+// The default theme's Nerd Font icons, which tests expect in the views.
+var (
+	branchIcon = ui.NewTheme(true).Icons.Branch
+	gitIcon    = ui.NewTheme(true).Icons.Git
 )
 
 func TestThemeFollowsTerminalBackground(t *testing.T) {
@@ -21,7 +29,7 @@ func TestThemeFollowsTerminalBackground(t *testing.T) {
 	if m.theme.ColorText == dark || m.theme.ColorStrong == color.Color(lipgloss.Color("#FFFFFF")) {
 		t.Fatal("light background kept the dark palette")
 	}
-	if got := priorityStyle(m.theme, store.PriorityHigh).GetForeground(); got != m.theme.ColorHigh {
+	if got := priorityStyle(m.theme, store.PriorityHigh).GetForeground(); got != m.theme.ColorPriorityHigh {
 		t.Fatalf("priority style did not use the light palette: %v", got)
 	}
 	m.Update(tea.BackgroundColorMsg{Color: color.Black})
@@ -72,4 +80,55 @@ func TestTaskFormRestylesWhenTheBackgroundChanges(t *testing.T) {
 
 	m.Update(tea.BackgroundColorMsg{Color: color.Black})
 	checkStyles(dark)
+}
+
+func TestViewsDrawTheThemesIcons(t *testing.T) {
+	dir := t.TempDir()
+	repo := projecttest.Repo(t, dir, "main", "feature/live")
+	path := filepath.Join(dir, "todo.md")
+	content := "- [ ] Plain\n- [x] Finished\n- [ ] Urgent !high\n\n  Some details.\n\n# Work\n\n- [ ] Work task\n\n" +
+		"# Branches\n\n## feature/gone\n\n- [ ] Gone task\n\n## feature/live\n\n- [ ] Live task\n"
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := newModel(path, repo, testFiles())
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.width, m.height = 100, 30
+	runCmd(t, m, m.checkBranches())
+	custom := ui.Icons{Git: "¤", Branch: "§", Done: "√", Priority: "◉", NoPriority: "◌", Group: "»", Details: "†", Warning: "‼", NoLevel: "∙"}
+	theme := ui.NewTheme(true)
+	defaults := theme.Icons
+	theme.Icons = custom
+	m.setTheme(theme)
+
+	views := []string{
+		m.renderHeader(100),
+		m.renderNavigationPane(m.rows(generalPane), 0, generalPane, 60, 20),
+		m.renderNavigationPane(m.rows(branchPane), 0, branchPane, 60, 20),
+		(&allTasksView{sort: sortPriority}).view(m.theme, m.tasks.all, m.branchMissing, 100, 20),
+		renderHelp(m.theme),
+		readmeRow(m.theme, navigationRow{readme: store.ReadmeTask{Text: "No level"}}, 2).Render(m.theme, 40, false),
+	}
+	m.focus = branchPane
+	m = press(m, "enter") // opens feature/gone, which Git doesn't have
+	views = append(views, m.renderNavigationPane(m.rows(branchPane), 0, branchPane, 60, 20), m.panelStatus())
+	m = press(m, "e")
+	views = append(views, ansi.Strip(m.View().Content))
+	drawn := ansi.Strip(strings.Join(views, "\n"))
+
+	for name, icon := range map[string]string{"Git": custom.Git, "Branch": custom.Branch, "Done": custom.Done, "Priority": custom.Priority,
+		"NoPriority": custom.NoPriority, "Group": custom.Group, "Details": custom.Details, "Warning": custom.Warning, "NoLevel": custom.NoLevel} {
+		if !strings.Contains(drawn, icon) {
+			t.Errorf("the %s icon %q isn't drawn", name, icon)
+		}
+	}
+	// The default Details and NoLevel glyphs, › and ·, also separate
+	// breadcrumbs and statuses, so only the others must be gone.
+	for _, icon := range []string{defaults.Git, defaults.Branch, defaults.Done, defaults.Priority, defaults.NoPriority, defaults.Group, defaults.Warning} {
+		if strings.Contains(drawn, icon) {
+			t.Errorf("default icon %q is drawn instead of the theme's:\n%s", icon, drawn)
+		}
+	}
 }

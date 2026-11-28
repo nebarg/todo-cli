@@ -67,12 +67,12 @@ func TestMissingBranchTasksCanBeEdited(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.focus = branchPane
-	if view := ansi.Strip(m.View().Content); strings.Contains(view, missingBranchStatus) {
+	if view := ansi.Strip(m.View().Content); strings.Contains(view, missingBranchStatus(m.theme.Icons)) {
 		t.Fatalf("status bar warning shown before opening the branch: %s", view)
 	}
 	m = press(m, "enter")
 	lines := strings.Split(ansi.Strip(m.View().Content), "\n")
-	if len(lines) != m.height || !strings.Contains(lines[len(lines)-3], "Open  ·  No priority  ·  "+missingBranchStatus) {
+	if len(lines) != m.height || !strings.Contains(lines[len(lines)-3], "Open  ·  No priority  ·  "+missingBranchStatus(m.theme.Icons)) {
 		t.Fatalf("status bar does not warn about the branch beside the task's status: %q", lines)
 	}
 	if hints := ansi.Strip(m.theme.RenderHints(m.footerHints())); !strings.Contains(hints, "d done  e edit  p priority") {
@@ -90,7 +90,7 @@ func TestMissingBranchTasksCanBeEdited(t *testing.T) {
 		t.Fatalf("edit form did not open: status %q", m.status)
 	}
 	m = press(press(m, "esc"), "right")
-	if view := ansi.Strip(m.View().Content); !strings.Contains(view, missingBranchStatus) || !strings.Contains(ansi.Strip(m.theme.RenderHints(m.footerHints())), "e edit") {
+	if view := ansi.Strip(m.View().Content); !strings.Contains(view, missingBranchStatus(m.theme.Icons)) || !strings.Contains(ansi.Strip(m.theme.RenderHints(m.footerHints())), "e edit") {
 		t.Fatalf("task details lost the warning or the task keys: %s", view)
 	}
 }
@@ -327,16 +327,16 @@ func TestReloadRechecksBranches(t *testing.T) {
 	if cmd := pressKey(t, m, "enter"); cmd != nil {
 		t.Fatal("opening a branch asked Git again")
 	}
-	if strings.Contains(ansi.Strip(m.panelStatus()), missingBranchStatus) {
+	if strings.Contains(ansi.Strip(m.panelStatus()), missingBranchStatus(m.theme.Icons)) {
 		t.Fatal("the branch was shown as not in Git before Git was asked")
 	}
 	m = pressAndRun(t, m, "r")
-	if !strings.Contains(ansi.Strip(m.panelStatus()), missingBranchStatus) {
+	if !strings.Contains(ansi.Strip(m.panelStatus()), missingBranchStatus(m.theme.Icons)) {
 		t.Fatal("r did not re-check the branch")
 	}
 	projecttest.Git(t, dir, "branch", "feature/x")
 	m = pressAndRun(t, m, "r")
-	if strings.Contains(ansi.Strip(m.panelStatus()), missingBranchStatus) {
+	if strings.Contains(ansi.Strip(m.panelStatus()), missingBranchStatus(m.theme.Icons)) {
 		t.Fatal("restored branch is still shown as not in Git")
 	}
 }

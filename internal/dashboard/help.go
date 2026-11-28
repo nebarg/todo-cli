@@ -84,7 +84,7 @@ func (s helpSection) render(theme ui.Theme, keyWidth int) string {
 func priorityLegend(theme ui.Theme) string {
 	parts := make([]string, 0, 3)
 	for _, p := range []store.Priority{store.PriorityHigh, store.PriorityMedium, store.PriorityLow} {
-		parts = append(parts, priorityStyle(theme, p).Render(priorityMark(p))+" "+theme.MutedStyle.Render(strings.ToLower(p.Title())))
+		parts = append(parts, priorityStyle(theme, p).Render(priorityMark(theme.Icons, p))+" "+theme.MutedStyle.Render(strings.ToLower(p.Title())))
 	}
 	return helpHeadingStyle(theme).Render("Priority") + "  " + strings.Join(parts, "  ")
 }
