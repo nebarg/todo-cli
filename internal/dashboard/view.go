@@ -106,7 +106,7 @@ func (m *model) renderProject(width int) string {
 	icon := m.theme.Icons.Git + " "
 	repo := ""
 	if m.project.Root != "" {
-		repo = filepath.Base(m.project.Root) + "  "
+		repo = ui.CleanDisplay(filepath.Base(m.project.Root)) + "  "
 	}
 	fixed := ansi.StringWidth(icon) + 2
 	if width-fixed-ansi.StringWidth(repo) < min(minBranch, ansi.StringWidth(m.project.Branch)) {

@@ -514,7 +514,7 @@ func (f *taskModal) branchSuggestions(theme ui.Theme, width int) []string {
 			if len(choices) > rows {
 				lineWidth = max(1, width-2)
 			}
-			line := ansi.Truncate(mark+label, lineWidth, "…")
+			line := ansi.Truncate(ui.CleanDisplay(mark+label), lineWidth, "…")
 			if len(choices) > rows {
 				line += strings.Repeat(" ", max(0, lineWidth-ansi.StringWidth(line)))
 				thumb := min(rows-1, max(0, f.branchCursor)*rows/len(choices))
@@ -691,7 +691,7 @@ func (m *model) saveKey() string {
 
 // errorText shows a failed save's error where the key hints would be.
 func errorText(theme ui.Theme, err error, width int) string {
-	return lipgloss.NewStyle().Bold(true).Foreground(theme.ColorError).Render(ansi.Truncate(errorStatus(err), width, "…"))
+	return lipgloss.NewStyle().Bold(true).Foreground(theme.ColorError).Render(ansi.Truncate(ui.CleanDisplay(errorStatus(err)), width, "…"))
 }
 
 // setTheme restyles the form's fields for theme.

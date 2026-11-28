@@ -185,13 +185,14 @@ func (c *clearConfirmation) render(theme ui.Theme) string {
 }
 
 // renderConfirmation draws a dialog asking to go ahead with action, with
-// any non-empty notes under the title.
+// any non-empty notes under the title. The title and notes are plain text,
+// cleaned as ui.CleanDisplay does, since they name things from the file.
 func renderConfirmation(theme ui.Theme, title string, notes []string, action string) string {
 	const width = 48
-	lines := []string{theme.TitleStyle.Render(ansi.Wrap(title, width, ""))}
+	lines := []string{theme.TitleStyle.Render(ansi.Wrap(ui.CleanDisplay(title), width, ""))}
 	for _, note := range notes {
 		if note != "" {
-			lines = append(lines, theme.MutedStyle.Render(ansi.Wrap(note, width, "")))
+			lines = append(lines, theme.MutedStyle.Render(ansi.Wrap(ui.CleanDisplay(note), width, "")))
 		}
 	}
 	lines = append(lines, "", theme.RenderHints([]ui.KeyHint{{Key: "y", Label: action}, {Key: "esc", Label: "cancel"}}))
@@ -221,7 +222,7 @@ func emptiedGroups(removal store.Removal) string {
 func quotedNames(names []string) string {
 	quoted := make([]string, len(names))
 	for i, name := range names {
-		quoted[i] = `"` + ui.CleanDisplay(name) + `"`
+		quoted[i] = `"` + name + `"`
 	}
 	return ui.JoinNames(quoted)
 }

@@ -63,8 +63,9 @@ func (t Theme) FitHints(hints []KeyHint, width int) string {
 
 // Footer lays out a status message and the keys for where the user is on
 // the left, dropping the least important keys first, and pinned keys on the
-// right.
+// right. The status is plain text, cleaned as CleanDisplay does.
 func (t Theme) Footer(status string, hints, pinned []KeyHint, width int) string {
+	status = CleanDisplay(status)
 	right := t.RenderHints(pinned)
 	available := max(0, width-ansi.StringWidth(right)-3)
 	left := t.FitHints(hints, available)

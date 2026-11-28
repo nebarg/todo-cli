@@ -8,14 +8,15 @@ import (
 )
 
 // Breadcrumb shows where a panel is, with the last part highlighted and a
-// muted suffix such as a count after it.
+// muted suffix such as a count after it. The parts are plain text, cleaned as
+// CleanDisplay does.
 func (t Theme) Breadcrumb(parts []string, suffix string, width int) string {
 	last := len(parts) - 1
 	var line strings.Builder
 	for _, part := range parts[:last] {
-		line.WriteString(t.MutedStyle.Render(part + " › "))
+		line.WriteString(t.MutedStyle.Render(CleanDisplay(part) + " › "))
 	}
-	line.WriteString(t.TitleStyle.Render(parts[last]))
+	line.WriteString(t.TitleStyle.Render(CleanDisplay(parts[last])))
 	if suffix != "" {
 		line.WriteString(t.MutedStyle.Render("  " + suffix))
 	}

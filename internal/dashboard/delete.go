@@ -62,9 +62,9 @@ func (m *model) startGroupDelete(row navigationRow) {
 		m.writeFailed(err)
 		return
 	}
-	name := `the "` + ui.CleanDisplay(row.name) + `" category`
+	name := `the "` + row.name + `" category`
 	if row.kind == rowBranch {
-		name = `the "` + ui.CleanDisplay(row.name) + `" branch`
+		name = `the "` + row.name + `" branch`
 	}
 	m.overlay = &deleteConfirmation{removal: removal, group: name}
 	m.status = ""
@@ -122,4 +122,4 @@ func openAndDone(tasks []store.Task) string {
 	return strings.Join(counts, ", ")
 }
 
-func (d *deleteConfirmation) text() string { return ui.CleanDisplay(d.removal.Tasks[0].Text) }
+func (d *deleteConfirmation) text() string { return d.removal.Tasks[0].Text }

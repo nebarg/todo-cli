@@ -1,6 +1,7 @@
 package dashboard
 
 import (
+	"slices"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
@@ -190,6 +191,9 @@ func (m *model) categoryNames() []string {
 // starts with what's typed, in grey after the cursor. ctrl+n and ctrl+p
 // switch between the categories that match.
 func suggestCategories(input *textinput.Model, categories []string) {
+	// The input draws a suggestion as it is, and a name with control
+	// characters can't be typed to be completed anyway.
+	categories = slices.DeleteFunc(slices.Clone(categories), func(name string) bool { return ui.CleanDisplay(name) != name })
 	input.ShowSuggestions = true
 	input.SetSuggestions(categories)
 }

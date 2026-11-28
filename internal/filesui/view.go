@@ -198,7 +198,7 @@ func (m *Model) detailLines(theme ui.Theme, width, height int) []string {
 	item, ok := m.Selected()
 	if !ok {
 		if m.err != nil {
-			return ui.WrapLines([]string{"Scan failed", m.err.Error(), "", "Press r to try again"}, width)
+			return ui.WrapLines([]string{"Scan failed", ui.CleanDisplay(m.err.Error()), "", "Press r to try again"}, width)
 		}
 		return []string{theme.MutedStyle.Render("No file TODO selected.")}
 	}
@@ -207,7 +207,7 @@ func (m *Model) detailLines(theme ui.Theme, width, height int) []string {
 	case m.previewPath != item.Path || m.previewLine != item.Line:
 		return append(result, theme.MutedStyle.Render("Loading preview…"))
 	case m.previewErr != nil:
-		return append(result, ui.WrapLines([]string{theme.MutedStyle.Render(m.previewErr.Error())}, width)...)
+		return append(result, ui.WrapLines([]string{theme.MutedStyle.Render(ui.CleanDisplay(m.previewErr.Error()))}, width)...)
 	}
 	return append(result, contextWindow(theme, m.preview, item.Line, width, height-len(result))...)
 }

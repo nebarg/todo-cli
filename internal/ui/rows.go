@@ -10,7 +10,8 @@ import (
 )
 
 // GroupRow is a row that opens a group, such as a category or a branch:
-// "▸ name note", with a count on the right.
+// "▸ name note", with a count on the right. Name and Note are plain text,
+// cleaned as CleanDisplay does.
 type GroupRow struct {
 	Marker, Name, Note, Count string
 	NameStyle, NoteStyle      lipgloss.Style
@@ -31,12 +32,12 @@ func (g GroupRow) Render(theme Theme, width int, selected bool) string {
 		noteStyle = noteStyle.Background(theme.ColorSelection)
 		countStyle, fillStyle = theme.SelectedDoneStyle, theme.SelectedStyle
 	}
-	note := g.Note
+	note := CleanDisplay(g.Note)
 	if note != "" {
 		note = " " + note
 	}
 	fixed := ansi.StringWidth(g.Marker) + ansi.StringWidth(note) + ansi.StringWidth(g.Count) + 2
-	name := ansi.Truncate(g.Name, max(0, width-fixed), "…")
+	name := ansi.Truncate(CleanDisplay(g.Name), max(0, width-fixed), "…")
 	gap := max(2, width-fixed+2-ansi.StringWidth(name))
 	return nameStyle.Render(g.Marker+name) + noteStyle.Render(note) + fillStyle.Render(strings.Repeat(" ", gap)) + countStyle.Render(g.Count)
 }

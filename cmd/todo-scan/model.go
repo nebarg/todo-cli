@@ -119,7 +119,7 @@ func (m *model) renderHeader(width int) string {
 	}
 	count = bar.Foreground(m.theme.ColorMuted).Render(count + " ")
 	room := max(0, width-ansi.StringWidth(title)-ansi.StringWidth(count)-3)
-	dir := displayDir(m.dir)
+	dir := ui.CleanDisplay(displayDir(m.dir))
 	if ansi.StringWidth(dir) > room {
 		dir = "…" + ansi.TruncateLeft(dir, ansi.StringWidth(dir)-room+1, "")
 	}
