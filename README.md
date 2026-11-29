@@ -1,12 +1,12 @@
 # Simple task management in the terminal
 
-`todo` is a terminal dashboard for your tasks, kept in a plain Markdown file next to your code and shown alongside the TODOs in your README and code comments. It also adds tasks straight from the command line.
+`todo` is a terminal dashboard for your tasks, kept in a plain Markdown file next to your code and shown alongside the todos in your README and code comments. It also adds tasks from the command line.
 
-![A tour of the dashboard, with each key pressed shown: a task's details and subtasks, a branch's tasks, the branch list, then a TODO comment in the Files tab](docs/todo.gif)
+![A tour of the dashboard, with each key pressed shown: a task's details and subtasks, a branch's tasks, the branch list, then a todo comment in the Files tab](docs/todo.gif)
 
-[`todo-scan`](#todo-scan) is the dashboard's Files tab on its own: it browses or lists the TODO comments in any directory, and can fail a CI build while any remain. The two commands are independent, so you can delete whichever you don't need.
+[`todo-scan`](#todo-scan) is the dashboard's Files tab on its own: it browses or lists the todo comments in any directory, and can fail a CI build while any remain. The two commands are independent, so you can delete whichever you don't need.
 
-Both read [todo-system](https://github.com/archtechx/todo-system)'s categories (`todo@auth`) and levels (`todo0`, `todo1`). You can [read why this is a pretty cool system](https://stancl.substack.com/p/organizing-todos-in-code) on Samuel's blog.
+Both read [todo-system](https://github.com/archtechx/todo-system)'s categories (`todo@auth`) and levels (`todo0`, `todo1`). Samuel's blog post [explains the system](https://stancl.substack.com/p/organizing-todos-in-code).
 
 > [!NOTE]
 > The Git and branch icons need a [Nerd Font](https://www.nerdfonts.com/) in your terminal; without one they show as empty boxes. To use icons any font has, set `icons = unicode` in the [config file](#colours-and-icons).
@@ -69,7 +69,7 @@ todo Fix the login redirect   # add a task without opening it
 
 Tasks live in `todo.md` at the root of your Git repository, or in the current directory outside Git. It's created when you add the first task, and an existing `TODO.md`, in any case, is used instead.
 
-To try the [`example`](example), which has a category, priorities, subtasks, branches, README TODOs and code comments:
+To try the [`example`](example), which has a category, priorities, subtasks, branches, README todos and code comments:
 
 ```sh
 cd example
@@ -82,11 +82,11 @@ todo -f todo.md   # -f, or todo would use this repository's task file
 
 ![The General tab of todo's dashboard](docs/todo.png)
 
-- **1 General**: your tasks outside branches. Categories and `▸ README.md`, [your README's TODOs](#todos-in-readmemd), are rows you open, with uncategorised tasks after them.
+- **1 General**: your tasks outside branches. Categories and `▸ README.md`, [your README's todos](#todos-in-readmemd), are rows you open, with uncategorised tasks after them.
 - **2 Branches**: every branch with tasks. It opens on the current branch, if that has any.
-- **3 Files**: the [TODO comments](#todo-comments) in your code, read only.
+- **3 Files**: the [todo comments](#todo-comments) in your code, read only.
 
-Each tab remembers where you left it. Pressing a tab's number again goes back to the top of General, out of a TODO or category in Files, and between the branch list and the current branch in Branches.
+Each tab remembers where you left it. Pressing a tab's number again goes back to the top of General, out of a todo or category in Files, and between the branch list and the current branch in Branches.
 
 A branch Git doesn't have locally shows as `⚠ branch-name not in Git` in red, and in the status bar. Its tasks work as normal. `r` checks Git again, and opens the new current branch if you've switched.
 
@@ -116,7 +116,7 @@ A branch Git doesn't have locally shows as `⚠ branch-name not in Git` in red, 
 | `✓` | Done |
 | `›` | Has details |
 | Indented | A [subtask](#subtasks) |
-| `1/2` | Tasks done and in total, not counting subtasks. Files shows its TODO count, or `…` while scanning |
+| `1/2` | Tasks done and in total, not counting subtasks. Files shows its todo count, or `…` while scanning |
 
 The status bar describes the highlighted row, and the footer shows its keys.
 
@@ -180,7 +180,7 @@ Branch offers your local branches, then the name you've typed for a branch not c
 
 A subtask is a checkbox indented under a task. Add one with `a` on the task's details.
 
-- A subtask can have details, but not subtasks of its own.
+- A subtask can have details. Subtasks go one level deep.
 - It stays in its task's category or branch, so its form has no Category, and `c` doesn't work on it.
 - A done task greys out its subtasks without ticking them.
 - Subtasks move with their task when the list is sorted, open ones first.
@@ -198,7 +198,7 @@ A subtask is a checkbox indented under a task. Add one with `a` on the task's de
 
 ### Your editor, and outside changes
 
-`e` on a file or README TODO opens it in `$VISUAL`, falling back to `$EDITOR` then `vi`, at the TODO's line in Vim, Neovim, VS Code, Codium and Cursor. The dashboard reloads when the editor closes.
+`e` on a file or README todo opens it in `$VISUAL`, falling back to `$EDITOR` then `vi`, at the todo's line in Vim, Neovim, VS Code, Codium and Cursor. The dashboard reloads when the editor closes.
 
 Changes made to the task file or `README.md` outside the dashboard, by an editor, a script or an agent, show up within a second, with each task keeping its place.
 
@@ -217,7 +217,7 @@ todo --clear-done                      # remove done tasks
 todo --clear-missing                   # remove the tasks of branches not in Git
 ```
 
-Flags come first, and everything after them is the task. Quote a task with an apostrophe, as in `todo "Don't forget the milk"`, use `-p` rather than a trailing `!high`, which your shell may take as history, and put a task starting with `-` after `--`.
+Flags come first, and everything after them is the task. Quote a task with an apostrophe, as in `todo "Don't forget the milk"`, use `-p` for a priority, as your shell may take a trailing `!high` as history, and put a task starting with `-` after `--`.
 
 | Flag | Effect |
 | --- | --- |
@@ -271,7 +271,7 @@ When the app writes a task, it sorts that task's section by priority: high, medi
 
 ## TODOs in README.md
 
-The dashboard also reads the TODO list in the `README.md` next to your task file, following todo-system's rules for READMEs. Its tasks are under `▸ README.md` in General, and aren't copied into `todo.md`.
+The dashboard also reads the todo list in the `README.md` next to your task file, following todo-system's rules for READMEs. Its tasks are under `▸ README.md` in General, and aren't copied into `todo.md`.
 
 ```md
 ## TODOs
@@ -291,13 +291,13 @@ The dashboard also reads the TODO list in the `README.md` next to your task file
 - Nested items are [subtasks](#subtasks), such as `Check the other links`, except plain items under a checkbox task, like the 404 note, which are its details.
 - Code blocks are skipped.
 
-`d` marks a README task done or reopens it, changing only its checkbox, and `e` opens the README at the task. Nothing else changes your README.
+`d` marks a README task done or reopens it by changing its checkbox, and `e` opens the README at the task. Nothing else writes to your README.
 
 ## TODO comments
 
-The Files tab and `todo-scan` list case-insensitive `TODO` and `@todo` comments, with their file and line. A marker counts at the start of a comment, as in `// TODO fix`, or before `:` or `(`, so `* @return todo` doesn't. [todo-system markers](#todo-system-syntax) count anywhere in a comment.
+The Files tab and `todo-scan` list case-insensitive `todo` and `@todo` comments, with their file and line. A marker counts at the start of a comment, as in `// TODO fix`, or before `:` or `(`, so `* @return todo` doesn't. [todo-system markers](#todo-system-syntax) count anywhere in a comment.
 
-`→` opens a TODO with the code around it, and `e` opens the file in your editor.
+`→` opens a todo with the code around it, and `e` opens the file in your editor.
 
 - Only comments count, read with the comment syntax for each file's extension, so `class Todo {`, `"TODO"` and CSS's `#todo` don't. Comments over several lines are followed to their end.
 - A file with PHP in it is read as PHP, whatever its extension, and HTML and template files count the comments in their scripts and styles. Files of other types are read a line at a time.
@@ -313,8 +313,8 @@ The Files tab and `todo-scan` list case-insensitive `TODO` and `@todo` comments,
 | `TODO: fix`, `todo refactor` | Generic |
 
 - Levels come first, most urgent at the top. Zero levels are red, and the others yellow. Four or more zeros show as `0x4` to `0x9`, then `0x9+`.
-- A TODO has a category or a level, not both, so `todo1@boundary` is just in `boundary`.
-- Levels todo-system doesn't accept, such as `todo11`, count as generic TODOs.
+- A todo with both a category and a level, such as `todo1@boundary`, is listed under its category.
+- Levels todo-system doesn't accept, such as `todo11`, count as generic todos.
 
 ### Skipping directories
 
@@ -329,12 +329,12 @@ A bare name, such as `dist`, skips every directory with that name, and a path wi
 
 ## todo-scan
 
-![todo-scan browsing the example's TODO comments](docs/todo-scan.png)
+![todo-scan browsing the example's todo comments](docs/todo-scan.png)
 
-`todo-scan` is the Files tab on its own, for any directory, without a task file. It opens a browser with the Files tab's keys, plus `r` to rescan and `q` to quit, or lists and counts TODOs for scripts and CI.
+`todo-scan` is the Files tab on its own, for any directory, without a task file. It opens a browser with the Files tab's keys, plus `r` to rescan and `q` to quit, or lists and counts todos for scripts and CI.
 
 ```sh
-todo-scan                       # browse the TODOs under the current directory
+todo-scan                       # browse the todos under the current directory
 todo-scan ~/Code/api            # under another directory
 todo-scan --list                # print them as path:line: text, most urgent first
 todo-scan --check               # print how many there are, and exit 1 if any
@@ -342,18 +342,18 @@ todo-scan --list --check        # the list on stdout, the count on stderr
 todo-scan --level 0+ --check    # only todo0, todo00 and so on
 ```
 
-A CI step that fails while any levelled TODOs remain:
+A CI step that fails while any levelled todos remain:
 
 ```yaml
-- name: No levelled TODOs
+- name: No levelled todos
   run: todo-scan --list --check --levels
 ```
 
 | Flag | Effect |
 | --- | --- |
-| `--list` | Print every TODO as `path:line: text`, most urgent first |
-| `--check` | Print how many TODOs there are, and exit 1 if any. With `--list`, the count goes to stderr |
-| `--levels` | Only levelled TODOs, `todo0` to `todo9` |
+| `--list` | Print every todo as `path:line: text`, most urgent first |
+| `--check` | Print how many todos there are, and exit 1 if any. With `--list`, the count goes to stderr |
+| `--levels` | Only levelled todos, `todo0` to `todo9` |
 | `--level level` | Only this level: `0` for `todo0`, `00` for `todo00`, `0+` for any number of zeros. Repeat it, or separate levels with commas |
 | `-e`, `--exclude dir` | Skip a directory. See [Skipping directories](#skipping-directories) |
 | `--version` | Print the version |
@@ -363,17 +363,17 @@ Errors, such as a missing directory, exit 2.
 
 ## Colours and icons
 
-`todo` and `todo-scan` read their colours and icons from `~/.config/todo/config`, or `todo/config` in `$XDG_CONFIG_HOME`. Without the file they look as they do out of the box. To start one with every setting at its default, each explained:
+`todo` and `todo-scan` read their colours and icons from `~/.config/todo/config`, or `todo/config` in `$XDG_CONFIG_HOME`. To start one with every setting at its default, each explained:
 
 ```sh
 mkdir -p ~/.config/todo
 todo --default-config > ~/.config/todo/config
 ```
 
-As in [Ghostty](https://ghostty.org/docs/config), each line is `key = value`, a line starting with `#` is a comment, and a key with no value is its default. For example:
+Each line is `key = value`, a line starting with `#` is a comment, and a key with no value is its default. For example:
 
 ```ini
-# Icons any font has, rather than a Nerd Font's
+# Icons that don't need a Nerd Font
 icons = unicode
 
 # A colour for both backgrounds, or one for each
