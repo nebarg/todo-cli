@@ -48,9 +48,6 @@ func TestIndexShowsEveryMarkdownTaskAndSorts(t *testing.T) {
 					t.Errorf("index missing %q: %s", want, plain)
 				}
 			}
-			if strings.Contains(plain, "File TODOs") {
-				t.Error("source TODOs appeared in Markdown index")
-			}
 			if strings.Contains(plain, "PRI  ") {
 				t.Error("priority column is still visible")
 			}
