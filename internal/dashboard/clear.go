@@ -62,7 +62,7 @@ func doneTargets(tasks []store.Task) store.ClearTargets {
 
 func (m *model) startClearDone() {
 	if m.activePane() == sourcePane && m.all == nil {
-		m.status = "File TODOs are read only"
+		m.status = "File todos are read only"
 		return
 	}
 	if m.readmeSelected() {

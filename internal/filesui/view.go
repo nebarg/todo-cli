@@ -57,7 +57,7 @@ func (m *Model) status(theme ui.Theme) string {
 		return theme.MutedStyle.Render(fmt.Sprintf("%s:%d", ui.CleanDisplay(item.Path), item.Line))
 	}
 	if rows := m.rows(); m.cursor < len(rows) {
-		return theme.MutedStyle.Render(ui.Plural(rows[m.cursor].count, "TODO", "TODOs"))
+		return theme.MutedStyle.Render(ui.Plural(rows[m.cursor].count, "todo", "todos"))
 	}
 	return ""
 }
@@ -200,7 +200,7 @@ func (m *Model) detailLines(theme ui.Theme, width, height int) []string {
 		if m.err != nil {
 			return ui.WrapLines([]string{"Scan failed", ui.CleanDisplay(m.err.Error()), "", "Press r to try again"}, width)
 		}
-		return []string{theme.MutedStyle.Render("No file TODO selected.")}
+		return []string{theme.MutedStyle.Render("No file todo selected.")}
 	}
 	result := append(ui.WrapLines([]string{theme.LeveledTitle(theme.TaskTitleStyle.Render(ui.CleanDisplay(item.Note)), item.Level)}, width), "")
 	switch {

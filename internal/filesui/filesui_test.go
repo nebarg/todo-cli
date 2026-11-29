@@ -226,7 +226,7 @@ func TestListShowsTheTodoBeforeItsFile(t *testing.T) {
 			t.Fatalf("row is %d wide: %q", ansi.StringWidth(row), row)
 		}
 	}
-	if status := ansi.Strip(m.status(theme)); status != "1 TODO" {
+	if status := ansi.Strip(m.status(theme)); status != "1 todo" {
 		t.Fatalf("category status = %q", status)
 	}
 	styled := m.View()

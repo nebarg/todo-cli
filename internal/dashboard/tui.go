@@ -423,7 +423,7 @@ func (m *model) toggleSelected() {
 		selected, ok := m.selectedTask()
 		if !ok {
 			if m.activePane() == sourcePane {
-				m.status = "File TODOs are read only"
+				m.status = "File todos are read only"
 			} else {
 				m.status = "Open a category or branch to select a task"
 			}

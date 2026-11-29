@@ -162,7 +162,7 @@ func TestDeleteRefusesWhatItCannotDelete(t *testing.T) {
 			m, _ := clearModel(t)
 			m.focus = sourcePane
 			return m
-		}, "File TODOs are read only"},
+		}, "File todos are read only"},
 		{"README.md row", func(t *testing.T) *model {
 			t.Helper()
 			m, path := clearModel(t)

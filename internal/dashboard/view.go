@@ -414,7 +414,7 @@ func (m *model) renderNavigationPane(rows []navigationRow, cursor int, kind pane
 	if len(rows) == 0 {
 		empty := "No tasks"
 		if kind == branchPane {
-			empty = "No branch TODOs"
+			empty = "No branch todos"
 		}
 		lines = append(lines, m.theme.MutedStyle.Render(empty))
 	}

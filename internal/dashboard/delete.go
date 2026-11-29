@@ -33,7 +33,7 @@ func (m *model) startDelete() {
 	selected, ok := m.selectedTask()
 	if !ok {
 		if m.activePane() == sourcePane {
-			m.status = "File TODOs are read only"
+			m.status = "File todos are read only"
 		} else {
 			m.status = "Select a task to delete"
 		}

@@ -190,7 +190,7 @@ func TestClearHintOnlyWithDoneTasks(t *testing.T) {
 	}
 	m.focus = sourcePane
 	m = press(m, "X")
-	if isOpen[*clearConfirmation](m) || m.status != "File TODOs are read only" {
+	if isOpen[*clearConfirmation](m) || m.status != "File todos are read only" {
 		t.Fatalf("X on file TODOs = %q", m.status)
 	}
 }

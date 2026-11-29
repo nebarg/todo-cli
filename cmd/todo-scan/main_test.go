@@ -94,21 +94,21 @@ func TestReport(t *testing.T) {
 		status      int
 	}{
 		{"list", options{dir: dir, list: true}, all, "", exitClean},
-		{"check", options{dir: dir, check: true}, "5 TODOs\n", "", exitFound},
-		{"list and check", options{dir: dir, list: true, check: true}, all, "5 TODOs\n", exitFound},
+		{"check", options{dir: dir, check: true}, "5 todos\n", "", exitFound},
+		{"list and check", options{dir: dir, list: true, check: true}, all, "5 todos\n", exitFound},
 		{"list levels", options{dir: dir, list: true, levels: true}, levelled, "", exitClean},
-		{"check levels", options{dir: dir, check: true, levels: true}, "3 levelled TODOs\n", "", exitFound},
-		{"list and check levels", options{dir: dir, list: true, check: true, levels: true}, levelled, "3 levelled TODOs\n", exitFound},
+		{"check levels", options{dir: dir, check: true, levels: true}, "3 levelled todos\n", "", exitFound},
+		{"list and check levels", options{dir: dir, list: true, check: true, levels: true}, levelled, "3 levelled todos\n", exitFound},
 		{"list one level", options{dir: dir, list: true, level: []string{"0"}}, "a.go:2: x := 1 // todo0 fix first\n", "", exitClean},
-		{"list and check two levels", options{dir: dir, list: true, check: true, level: []string{"00", "1"}}, "a.go:3: y := 2 // todo00 fix before that\nweb/app.js:1: /* todo1 later */\n", "2 levelled TODOs\n", exitFound},
+		{"list and check two levels", options{dir: dir, list: true, check: true, level: []string{"00", "1"}}, "a.go:3: y := 2 // todo00 fix before that\nweb/app.js:1: /* todo1 later */\n", "2 levelled todos\n", exitFound},
 		{"list any zeros", options{dir: dir, list: true, level: []string{"0+"}}, "a.go:3: y := 2 // todo00 fix before that\na.go:2: x := 1 // todo0 fix first\n", "", exitClean},
-		{"check any zeros and todo1", options{dir: dir, check: true, level: []string{"0+", "1"}}, "3 levelled TODOs\n", "", exitFound},
-		{"check a level nobody used", options{dir: dir, check: true, level: []string{"5"}}, "0 levelled TODOs\n", "", exitClean},
-		{"check with exclusions", options{dir: dir, check: true, exclude: scan.Exclude{Names: []string{"web"}}}, "4 TODOs\n", "", exitFound},
+		{"check any zeros and todo1", options{dir: dir, check: true, level: []string{"0+", "1"}}, "3 levelled todos\n", "", exitFound},
+		{"check a level nobody used", options{dir: dir, check: true, level: []string{"5"}}, "0 levelled todos\n", "", exitClean},
+		{"check with exclusions", options{dir: dir, check: true, exclude: scan.Exclude{Names: []string{"web"}}}, "4 todos\n", "", exitFound},
 		{"list from a directory given as a relative path", options{dir: dir, given: "../proj/", list: true, levels: true}, "../proj/a.go:3: y := 2 // todo00 fix before that\n../proj/a.go:2: x := 1 // todo0 fix first\n../proj/web/app.js:1: /* todo1 later */\n", "", exitClean},
 		{"list from a directory given as an absolute path", options{dir: dir, given: dir, list: true, level: []string{"1"}}, filepath.ToSlash(dir) + "/web/app.js:1: /* todo1 later */\n", "", exitClean},
 		{"list from the current directory given as .", options{dir: dir, given: ".", list: true}, all, "", exitClean},
-		{"check from a directory given", options{dir: dir, given: "../proj", check: true}, "5 TODOs\n", "", exitFound},
+		{"check from a directory given", options{dir: dir, given: "../proj", check: true}, "5 todos\n", "", exitFound},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			out, errOut, status := run(c.o)
@@ -122,13 +122,13 @@ func TestReport(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(clean, "a.go"), []byte("// TODO: one\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if out, errOut, status := run(options{dir: clean, check: true, levels: true}); out != "0 levelled TODOs\n" || errOut != "" || status != exitClean {
+	if out, errOut, status := run(options{dir: clean, check: true, levels: true}); out != "0 levelled todos\n" || errOut != "" || status != exitClean {
 		t.Fatalf("levels check without levels = %q, %q, %d", out, errOut, status)
 	}
 	if err := os.Remove(filepath.Join(clean, "a.go")); err != nil {
 		t.Fatal(err)
 	}
-	if out, errOut, status := run(options{dir: clean, list: true, check: true}); out != "" || errOut != "0 TODOs\n" || status != exitClean {
+	if out, errOut, status := run(options{dir: clean, list: true, check: true}); out != "" || errOut != "0 todos\n" || status != exitClean {
 		t.Fatalf("clean check = %q, %q, %d", out, errOut, status)
 	}
 	if _, errOut, status := run(options{dir: filepath.Join(clean, "gone"), check: true}); errOut == "" || status != exitError {
@@ -160,8 +160,8 @@ func TestRun(t *testing.T) {
 		{"--version --list --level 12", version, "", exitClean},
 		{"--list", "a.go:1: // todo0 first\nsub/b.go:1: // TODO: later\n", "", exitClean},
 		{"--list sub", "sub/b.go:1: // TODO: later\n", "", exitClean},
-		{"--list --check --levels", "a.go:1: // todo0 first\n", "1 levelled TODO\n", exitFound},
-		{"--check -e sub", "1 TODO\n", "", exitFound},
+		{"--list --check --levels", "a.go:1: // todo0 first\n", "1 levelled todo\n", exitFound},
+		{"--check -e sub", "1 todo\n", "", exitFound},
 		{"--wat", "", "unknown flag: --wat\nRun todo-scan --help for usage\n", exitError},
 		{"--list missing", "", "stat " + filepath.Join(dir, "missing") + ": no such file or directory\n", exitError},
 		{"", "", "the browser needs a terminal; use --list or --check\n", exitError},
@@ -203,7 +203,7 @@ func TestBrokenConfigStopsOnlyTheBrowser(t *testing.T) {
 	}{
 		{"", "", configFile + `:1: icons: "emoji" isn't an icon set: want nerd, unicode or ascii` + "\n", exitError},
 		{"--list", "a.go:1: // TODO: later\n", "", exitClean},
-		{"--check", "1 TODO\n", "", exitFound},
+		{"--check", "1 todo\n", "", exitFound},
 	} {
 		t.Run(c.args, func(t *testing.T) {
 			var out, errOut strings.Builder

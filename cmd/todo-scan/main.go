@@ -21,9 +21,9 @@ import (
 )
 
 const usageText = `Usage:
-  todo-scan [flags] [directory]    browse TODO comments under the directory (default here)
+  todo-scan [flags] [directory]    browse todo comments under the directory (default here)
 
---list prints the TODOs, and --check counts them, exiting 1 if there are
+--list prints the todos, and --check counts them, exiting 1 if there are
 any. Give both for the list and the exit status. Errors exit 2.
 
 Flags:
@@ -56,11 +56,11 @@ func parseArgs(cwd string, argv []string, out io.Writer) (options, error) {
 	var excludes []string
 	flags := pflag.NewFlagSet("todo-scan", pflag.ContinueOnError)
 	flags.StringArrayVarP(&excludes, "exclude", "e", nil, "skip a `dir` when scanning: a name at any depth, or a path from here; repeat for more (default node_modules and vendor)")
-	flags.BoolVar(&o.list, "list", false, "print the TODOs as path:line: text, most urgent first")
-	flags.BoolVar(&o.check, "check", false, "print how many TODOs there are, and exit 1 if there are any")
-	flags.BoolVar(&o.levels, "levels", false, "only todo-system's levelled TODOs, todo0 to todo9")
+	flags.BoolVar(&o.list, "list", false, "print the todos as path:line: text, most urgent first")
+	flags.BoolVar(&o.check, "check", false, "print how many todos there are, and exit 1 if there are any")
+	flags.BoolVar(&o.levels, "levels", false, "only todo-system's levelled todos, todo0 to todo9")
 	flags.BoolVar(&o.version, "version", false, "print the version")
-	flags.StringSliceVar(&o.level, "level", nil, "only TODOs at this `level`, such as 0 for todo0, 00 for todo00, or 0+ for any number of zeros; repeat for more")
+	flags.StringSliceVar(&o.level, "level", nil, "only todos at this `level`, such as 0 for todo0, 00 for todo00, or 0+ for any number of zeros; repeat for more")
 	flags.Usage = func() {
 		_, _ = fmt.Fprint(out, usageText+flags.FlagUsages())
 	}
@@ -140,9 +140,9 @@ func report(ctx context.Context, out, errOut io.Writer, o options) int {
 // "3 levelled TODOs" when only the TODOs with a level are counted.
 func countTodos(n int, levelled bool) string {
 	if levelled {
-		return ui.Plural(n, "levelled TODO", "levelled TODOs")
+		return ui.Plural(n, "levelled todo", "levelled todos")
 	}
-	return ui.Plural(n, "TODO", "TODOs")
+	return ui.Plural(n, "todo", "todos")
 }
 
 func main() {

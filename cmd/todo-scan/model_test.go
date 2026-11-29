@@ -55,7 +55,7 @@ func TestScreensFitTheTerminal(t *testing.T) {
 				t.Errorf("%s at %dx%d is %dx%d", page, size[0], size[1], w, h)
 			}
 			lines := strings.Split(ansi.Strip(view), "\n")
-			if !strings.HasPrefix(lines[0], " todo-scan ") || !strings.HasSuffix(lines[0], "3 TODOs ") {
+			if !strings.HasPrefix(lines[0], " todo-scan ") || !strings.HasSuffix(lines[0], "3 todos ") {
 				t.Errorf("%s header at %dx%d = %q", page, size[0], size[1], lines[0])
 			}
 			footer := lines[len(lines)-1]
@@ -136,7 +136,7 @@ func TestHeaderCountsLevelledTodos(t *testing.T) {
 	}
 	m := newModel(dir, scan.Exclude{}, scan.LevelFilter(true, nil), ui.DefaultAppearance())
 	m.Update(m.files.Scan()())
-	if header := ansi.Strip(m.renderHeader(80)); !strings.HasSuffix(header, "1 levelled TODO ") {
+	if header := ansi.Strip(m.renderHeader(80)); !strings.HasSuffix(header, "1 levelled todo ") {
 		t.Fatalf("header = %q", header)
 	}
 }

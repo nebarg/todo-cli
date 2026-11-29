@@ -50,7 +50,7 @@ var icons = [IconCount]struct {
 	IconGroup:          {"icon-group", "A category, branch or heading that holds tasks", glyphs{"▸", "▸", ">"}},
 	IconDetails:        {"icon-details", "After a task that has details", glyphs{"›", "›", ">"}},
 	IconWarning:        {"icon-warning", "A branch Git doesn't have", glyphs{"⚠", "⚠", "!"}},
-	IconNoLevel:        {"icon-no-level", "A TODO comment without a todo-system level", glyphs{"·", "·", "."}},
+	IconNoLevel:        {"icon-no-level", "A todo comment without a todo-system level", glyphs{"·", "·", "."}},
 }
 
 // String is i's key in the config file, such as "icon-done".
