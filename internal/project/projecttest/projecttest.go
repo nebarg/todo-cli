@@ -44,6 +44,15 @@ func Git(tb testing.TB, dir string, args ...string) string {
 	return out
 }
 
+// BreakRepo leaves the repository at dir with a config file Git can't read, so
+// every Git command in it fails.
+func BreakRepo(tb testing.TB, dir string) {
+	tb.Helper()
+	if err := os.WriteFile(filepath.Join(dir, ".git", "config"), []byte("[broken\n"), 0644); err != nil {
+		tb.Fatal(err)
+	}
+}
+
 func git(dir string, args ...string) (string, error) {
 	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
 	var stderr strings.Builder

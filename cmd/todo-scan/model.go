@@ -57,7 +57,6 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.layoutFiles()
 	case filesui.ScannedMsg:
 		cmd := m.files.Update(msg)
-		m.status = ""
 		if err := m.files.Err(); err != nil {
 			m.status = "Scan failed: " + err.Error()
 		}

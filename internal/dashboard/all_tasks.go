@@ -146,7 +146,7 @@ func priorityMark(theme ui.Theme, p store.Priority) string {
 // view draws tasks in the view's order, marking those of a branch missing
 // reports as gone.
 func (v *allTasksView) view(theme ui.Theme, tasks []store.Task, missing func(branch string) bool, width, height int) string {
-	innerWidth := max(1, width-4)
+	innerWidth := ui.ContentWidth(width)
 	tasks = v.sorted(tasks)
 	scopeWidth := min(24, max(17, innerWidth/3))
 	taskWidth := max(1, innerWidth-2-scopeWidth)
@@ -182,19 +182,8 @@ func (v *allTasksView) view(theme ui.Theme, tasks []store.Task, missing func(bra
 		if gone {
 			scope = theme.Icon(ui.IconWarning) + " " + t.Branch
 		}
-		mark, markStyle := priorityMark(theme, t.Priority)+" ", theme.MutedStyle
-		if t.Priority != store.PriorityNone {
-			markStyle = priorityStyle(theme, t.Priority)
-		}
-		taskStyle := theme.Fg(ui.RoleStrong)
-		switch {
-		case t.Done:
-			mark, markStyle, taskStyle = theme.Icon(ui.IconDone)+" ", theme.MutedStyle, theme.MutedStyle
-		case parentDone[i]:
-			markStyle, taskStyle = theme.MutedStyle, theme.MutedStyle
-		}
-		mark = strings.Repeat(" ", rowIndent(t.Subtask)) + mark
 		selected := i == v.cursor
+		mark, taskStyle := todoRow(theme, navigationRow{todo: t, parentDone: parentDone[i]}).lead(theme, selected)
 		scopeStyle := theme.MutedStyle
 		switch {
 		case gone:
@@ -204,20 +193,16 @@ func (v *allTasksView) view(theme ui.Theme, tasks []store.Task, missing func(bra
 		case t.Category != "":
 			scopeStyle = theme.Fg(ui.RoleCategory)
 		}
-		if selected {
-			markStyle = theme.Selected(markStyle)
-			taskStyle = theme.Selected(taskStyle)
-			scopeStyle = theme.Selected(scopeStyle)
-		}
 		gap := "  "
 		if selected {
+			scopeStyle = theme.Selected(scopeStyle)
 			gap = theme.Selected(lipgloss.NewStyle()).Render(gap)
 		}
 		title := theme.Inline(t.Text, taskStyle)
 		if details := strings.Join(strings.Fields(ui.CleanDisplay(t.Details)), " "); details != "" {
 			title += taskStyle.Render(": ") + theme.Inline(details, taskStyle)
 		}
-		row := markStyle.Render(mark) + ui.StyledColumn(title, taskWidth-ansi.StringWidth(mark), taskStyle) + gap +
+		row := mark + ui.StyledColumn(title, taskWidth-ansi.StringWidth(mark), taskStyle) + gap +
 			scopeStyle.Render(ui.Column(scope, scopeWidth))
 		lines = append(lines, row)
 	}

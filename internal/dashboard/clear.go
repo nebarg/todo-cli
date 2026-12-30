@@ -6,19 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/nebarg/todo-cli/internal/store"
 	"github.com/nebarg/todo-cli/internal/ui"
 )
-
-// clearConfirmation is a planned clear waiting for the user to confirm it.
-type clearConfirmation struct {
-	removal store.Removal
-	targets store.ClearTargets
-	scope   string
-}
 
 // clearScope is the tasks X clears from where the user is, and a name for
 // them: an opened category or branch, the current tab, or every task.
@@ -80,39 +70,15 @@ func (m *model) startClearDone() {
 		m.writeFailed(err)
 		return
 	}
-	m.overlay = &clearConfirmation{removal: removal, targets: targets, scope: scope}
-	m.status = ""
-}
-
-// removalConfirmedMsg is a clear or delete the user confirmed, with the
-// status that reports it.
-type removalConfirmedMsg struct {
-	removal store.Removal
-	status  string
-}
-
-func (c *clearConfirmation) update(msg tea.Msg) (overlay, tea.Msg, tea.Cmd) {
-	return confirmOnY(c, msg, removalConfirmedMsg{c.removal, c.doneStatus()})
-}
-
-func (c *clearConfirmation) view(theme ui.Theme, _, _ int) string { return c.render(theme) }
-
-// doneStatus reports the clear once it is applied.
-func (c *clearConfirmation) doneStatus() string {
-	return "Removed " + ClearSummary(c.targets)
-}
-
-// confirmOnY closes o with confirmed as its outcome on y; any other key
-// cancels, so a stray key never deletes anything.
-func confirmOnY(o overlay, msg tea.Msg, confirmed removalConfirmedMsg) (overlay, tea.Msg, tea.Cmd) {
-	key, ok := msg.(tea.KeyPressMsg)
-	switch {
-	case !ok:
-		return o, nil, nil
-	case key.String() == "y":
-		return nil, confirmed, nil
+	summary := ClearSummary(targets)
+	m.overlay = &removalConfirmation{
+		removal: removal,
+		title:   fmt.Sprintf("Remove %s from %s?", summary, scope),
+		notes:   []string{subtaskNote(targets), emptiedGroups(removal)},
+		action:  "remove",
+		done:    "Removed " + summary,
 	}
-	return nil, nil, nil
+	m.status = ""
 }
 
 // removalUndo is a clear or delete u can undo, with the order the tasks
@@ -124,10 +90,10 @@ type removalUndo struct {
 
 // applyRemoval removes a confirmed clear's or delete's tasks, keeping the
 // removal so u can undo it.
-func (m *model) applyRemoval(msg removalConfirmedMsg) (tea.Model, tea.Cmd) {
+func (m *model) applyRemoval(msg removalConfirmedMsg) {
 	if err := msg.removal.Apply(); err != nil {
 		m.writeFailed(err)
-		return m, nil
+		return
 	}
 	if m.focus == detailPane {
 		m.focus = m.detailFrom
@@ -138,11 +104,10 @@ func (m *model) applyRemoval(msg removalConfirmedMsg) (tea.Model, tea.Cmd) {
 	// identical task left can't take one's place.
 	if err := m.refreshFrom(withoutTasks(order, msg.removal.Tasks)); err != nil {
 		m.status = err.Error()
-		return m, nil
+		return
 	}
 	m.lastRemoval = &removalUndo{removal: msg.removal, order: order}
 	m.status = msg.status
-	return m, nil
 }
 
 // withoutTasks is tasks less those in removed and the subtasks they hold,
@@ -215,28 +180,6 @@ func subtaskNote(c store.ClearTargets) string {
 }
 
 func taskCount(n int) string { return ui.Plural(n, "task", "tasks") }
-
-func (c *clearConfirmation) render(theme ui.Theme) string {
-	title := fmt.Sprintf("Remove %s from %s?", ClearSummary(c.targets), c.scope)
-	return renderConfirmation(theme, title, []string{subtaskNote(c.targets), emptiedGroups(c.removal)}, "remove")
-}
-
-// renderConfirmation draws a dialog asking to go ahead with action, with
-// any non-empty notes under the title. The title and notes are plain text,
-// cleaned as ui.CleanDisplay does, since they name things from the file.
-func renderConfirmation(theme ui.Theme, title string, notes []string, action string) string {
-	const width = 48
-	lines := []string{theme.TitleStyle.Render(ansi.Wrap(ui.CleanDisplay(title), width, ""))}
-	for _, note := range notes {
-		if note != "" {
-			lines = append(lines, theme.MutedStyle.Render(ansi.Wrap(ui.CleanDisplay(note), width, "")))
-		}
-	}
-	lines = append(lines, "", theme.RenderHints([]ui.KeyHint{{Key: "y", Label: action}, {Key: "esc", Label: "cancel"}}))
-	return lipgloss.NewStyle().Padding(0, 2).
-		Border(lipgloss.RoundedBorder()).BorderForeground(theme.Color(ui.RoleError)).BorderBackground(theme.Color(ui.RoleModal)).
-		Background(theme.Color(ui.RoleModal)).Render(ui.OnBackground(strings.Join(lines, "\n"), theme.Color(ui.RoleModal)))
-}
 
 // emptiedGroups says which categories and branches removal leaves with
 // nothing in them, which go with it, or is "" when there are none.

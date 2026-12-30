@@ -101,9 +101,9 @@ func form(t *testing.T, m *model) *taskModal {
 	return opened[*taskModal](t, m)
 }
 
-func confirmation(t *testing.T, m *model) *clearConfirmation {
+func confirmation(t *testing.T, m *model) *removalConfirmation {
 	t.Helper()
-	return opened[*clearConfirmation](t, m)
+	return opened[*removalConfirmation](t, m)
 }
 
 func prompt(t *testing.T, m *model) *categoryPrompt {
@@ -442,7 +442,10 @@ func TestAChangedFileIsReloadedForTheNextTry(t *testing.T) {
 	}{
 		{"done", "d", func(_ *model, file string) bool { return strings.Contains(file, "- [x] One edited") }},
 		{"priority", "p", func(_ *model, file string) bool { return strings.Contains(file, "- [ ] One edited !high") }},
-		{"delete", "backspace", func(m *model, _ string) bool { return isOpen[*deleteConfirmation](m) }},
+		{"delete", "backspace", func(m *model, _ string) bool {
+			c, ok := m.overlay.(*removalConfirmation)
+			return ok && c.action == "delete"
+		}},
 		{"confirmed delete", "y", func(_ *model, file string) bool { return !strings.Contains(file, "One") }},
 	} {
 		t.Run(c.name, func(t *testing.T) {

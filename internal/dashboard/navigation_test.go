@@ -342,6 +342,34 @@ func TestReloadRechecksBranches(t *testing.T) {
 	}
 }
 
+func TestGitFailureIsShownAndKeepsTheBranches(t *testing.T) {
+	dir := t.TempDir()
+	repo := projecttest.Repo(t, dir, "main", "feature/x")
+	path := filepath.Join(dir, "todo.md")
+	if err := os.WriteFile(path, []byte("# Branches\n\n## feature/gone\n\n- [ ] Branch task\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir) // reload reads the Git repository from the working directory.
+	m, err := newModel(path, repo, testFiles())
+	if err != nil {
+		t.Fatal(err)
+	}
+	projecttest.BreakRepo(t, dir)
+	for _, key := range []string{"r", "b"} {
+		m.status = ""
+		m = pressAndRun(t, m, key)
+		if !strings.Contains(m.status, "bad config") {
+			t.Fatalf("%s: status = %q, want Git's own message", key, m.status)
+		}
+		if m.project != repo || m.currentBranch != "main" || m.branchMissing("feature/x") || !m.branchMissing("feature/gone") {
+			t.Fatalf("%s: what Git last reported was lost: %+v on %q, %q", key, m.project, m.currentBranch, m.localBranches)
+		}
+	}
+	if _, err := newModel(path, repo, testFiles()); err == nil || !strings.Contains(err.Error(), "bad config") {
+		t.Fatalf("opening the dashboard = %v, want Git's own message", err)
+	}
+}
+
 func TestPressingATabAgainReturnsToItsTopLevel(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "todo.md")
 	content := "# auth\n\n- [ ] Login task\n\n# Branches\n\n## feature/login\n\n- [ ] Branch login\n"

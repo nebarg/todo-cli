@@ -33,7 +33,7 @@ type options struct {
 	excludes                         []string
 }
 
-// currentBranch is the -branch value meaning the current Git branch. Git
+// currentBranch is the --branch value meaning the current Git branch. Git
 // rejects branch names starting with a dot, so it can't name a real one.
 const currentBranch = "."
 
@@ -144,7 +144,10 @@ func runCommand(argv []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	repo := project.Current()
+	repo, err := project.Current()
+	if err != nil {
+		return err
+	}
 	file := cmp.Or(o.file, repo.DefaultFile())
 	switch cmd {
 	case commandClear:
@@ -203,12 +206,20 @@ func addTask(out io.Writer, file string, repo project.Repo, o options, args []st
 	}
 	branch := o.branch
 	if branch == currentBranch {
-		branch = repo.CurrentBranch()
+		var err error
+		if branch, err = repo.CurrentBranch(); err != nil {
+			return err
+		}
 		if branch == "" {
 			return errors.New("no current Git branch")
 		}
 	}
 	p, err := store.ParsePriority(o.priority)
+	if err != nil {
+		return usageError(err.Error())
+	}
+	// Git is asked before the file is written, so if it fails nothing is added.
+	known, err := repo.HasLocalBranch(branch)
 	if err != nil {
 		return err
 	}
@@ -216,7 +227,7 @@ func addTask(out io.Writer, file string, repo project.Repo, o options, args []st
 	if err := store.Add(file, title, "", p, store.Section{Category: category, Branch: branch}); err != nil {
 		return err
 	}
-	if branch != "" && !repo.HasLocalBranch(branch) {
+	if branch != "" && !known {
 		_, err = fmt.Fprintf(out, "Added task on unknown branch %s: %s\n", ui.CleanDisplay(branch), title)
 		return err
 	}
@@ -291,12 +302,15 @@ func nothingToClear(done, missing bool) string {
 // missingBranches reports branches Git doesn't have locally. Without Git to
 // ask, it fails rather than treat every branch as present.
 func missingBranches(repo project.Repo) (func(string) bool, error) {
-	branches, _, verified := repo.LocalBranchState()
-	if !verified {
+	state, err := repo.LocalBranchState()
+	if err != nil {
+		return nil, err
+	}
+	if !state.Verified {
 		return nil, errors.New("--clear-missing needs a Git repository to check branches against")
 	}
 	return func(branch string) bool {
-		return branch != "" && !slices.Contains(branches, branch)
+		return branch != "" && !slices.Contains(state.Branches, branch)
 	}, nil
 }
 

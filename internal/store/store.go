@@ -18,6 +18,23 @@ import (
 var taskLine = regexp.MustCompile(`^([ \t]*- )(?:\[([ xX])\] +)?(.*)$`)
 var markdownHeading = regexp.MustCompile(`^ {0,3}(#{1,6})[ \t]+(.+?)\s*$`)
 
+// listItem is a line that starts a list item, with or without a checkbox.
+type listItem struct {
+	bullet   string // the indent and "- " before the checkbox and text
+	checkbox bool
+	done     bool
+	text     string
+}
+
+// parseItem reads line as a list item. One without any text is not an item.
+func parseItem(line string) (listItem, bool) {
+	parts := taskLine.FindStringSubmatch(line)
+	if parts == nil || strings.TrimSpace(parts[3]) == "" {
+		return listItem{}, false
+	}
+	return listItem{bullet: parts[1], checkbox: parts[2] != "", done: strings.EqualFold(parts[2], "x"), text: parts[3]}, true
+}
+
 // ErrTaskChanged means the file no longer matches the task that was read,
 // so the edit was refused rather than risk changing the wrong lines.
 var ErrTaskChanged = errors.New("task changed on disk")
@@ -175,12 +192,12 @@ func parseTasks(lines []string) []Task {
 		if !entries[i].task {
 			continue
 		}
-		parts := taskLine.FindStringSubmatch(raw)
+		item, _ := parseItem(raw)
 		t := Task{
-			Line: i, raw: raw, Done: parts[2] == "x" || parts[2] == "X",
+			Line: i, raw: raw, Done: item.done,
 			Branch: branch, Category: category, categoryLine: categoryLine,
 		}
-		t.Text, t.Priority = SplitPriority(parts[3])
+		t.Text, t.Priority = SplitPriority(item.text)
 		j := i + 1
 		for j < len(lines) && entries[j].level == 0 && !entries[j].task {
 			j++
@@ -220,7 +237,7 @@ func outline(lines []string) []entry {
 		if level, name, ok := parseHeading(line); ok {
 			entries[i] = entry{level: level, name: name}
 			inTask = false
-		} else if parts := taskLine.FindStringSubmatch(line); parts != nil && strings.TrimSpace(parts[3]) != "" {
+		} else if _, ok := parseItem(line); ok {
 			entries[i].task = true
 			inTask, indent = true, taskIndent(line)
 		}
@@ -245,8 +262,7 @@ func subtaskSpans(lines []string, start, end int) [][2]int {
 	var spans [][2]int
 	code := codeLines(lines[start:end])
 	for i := start; i < end; i++ {
-		parts := taskLine.FindStringSubmatch(lines[i])
-		if code[i-start] || parts == nil || parts[2] == "" || strings.TrimSpace(parts[3]) == "" {
+		if item, _ := parseItem(lines[i]); code[i-start] || !item.checkbox {
 			continue
 		}
 		indent := len(taskIndent(lines[i]))
@@ -276,13 +292,13 @@ func outsideSpans(lines []string, start, end int, spans [][2]int) []string {
 // subtask is the subtask of parent on the lines span covers.
 func subtask(lines []string, span [2]int, parent Task) Task {
 	raw := lines[span[0]]
-	parts := taskLine.FindStringSubmatch(raw)
+	item, _ := parseItem(raw)
 	s := Task{
-		Line: span[0], raw: raw, Done: parts[2] == "x" || parts[2] == "X", Subtask: true,
+		Line: span[0], raw: raw, Done: item.done, Subtask: true,
 		Section: parent.Section, categoryLine: parent.categoryLine,
 		bodyStart: span[0] + 1, bodyEnd: span[1],
 	}
-	s.Text, s.Priority = SplitPriority(parts[3])
+	s.Text, s.Priority = SplitPriority(item.text)
 	s.bodyRaw = slices.Clone(lines[s.bodyStart:s.bodyEnd])
 	s.Details = detailText(s.bodyRaw, taskIndent(raw))
 	return s
@@ -312,12 +328,22 @@ func taskIndent(raw string) string {
 	return raw[:len(raw)-len(strings.TrimLeft(raw, " \t"))]
 }
 
+// splitTitle takes the trailing !priority off a title typed for a task, which
+// must be one line of text. kind is what an error asks for, such as "task".
+func splitTitle(title, kind string) (string, Priority, error) {
+	title, p := SplitPriority(strings.TrimSpace(title))
+	if title == "" || strings.ContainsAny(title, "\r\n") {
+		return "", PriorityNone, errors.New("enter a single-line " + kind)
+	}
+	return title, p, nil
+}
+
 // Add writes a new open task, filed under to, and creates the file or section
 // if needed. A trailing !priority in title is used when p is PriorityNone.
 func Add(path, title, details string, p Priority, to Section) error {
-	title, titlePriority := SplitPriority(strings.TrimSpace(title))
-	if title == "" || strings.ContainsAny(title, "\r\n") {
-		return errors.New("enter a single-line task")
+	title, titlePriority, err := splitTitle(title, "task")
+	if err != nil {
+		return err
 	}
 	if titlePriority != PriorityNone && p != PriorityNone && titlePriority != p {
 		return errors.New("give the priority once, as a flag or a trailing !priority")
@@ -325,7 +351,7 @@ func Add(path, title, details string, p Priority, to Section) error {
 	if p == PriorityNone {
 		p = titlePriority
 	}
-	to, err := to.normalized()
+	to, err = to.normalized()
 	if err != nil {
 		return err
 	}
@@ -353,9 +379,9 @@ func AddSubtask(path string, parent Task, title, details string) error {
 	if parent.Subtask {
 		return errors.New("subtasks don't have subtasks; add it to their task")
 	}
-	title, p := SplitPriority(strings.TrimSpace(title))
-	if title == "" || strings.ContainsAny(title, "\r\n") {
-		return errors.New("enter a single-line subtask")
+	title, p, err := splitTitle(title, "subtask")
+	if err != nil {
+		return err
 	}
 	return rewriteTask(path, parent, func(lines []string) []string {
 		indent := taskIndent(parent.raw) + "  "
@@ -376,7 +402,7 @@ func AddSubtask(path string, parent Task, title, details string) error {
 				block = append(block, "")
 			}
 		}
-		return insertLines(lines, at, block)
+		return slices.Concat(lines[:at], block, lines[at:])
 	})
 }
 
@@ -401,14 +427,14 @@ func formattedDetails(details, indent string) []string {
 // unless title ends with a new !priority, and files it under to. A task that
 // keeps its section is edited in place, and its subtasks go wherever it does.
 func Edit(path string, selected Task, title, details string, to Section) error {
-	title, p := SplitPriority(strings.TrimSpace(title))
-	if title == "" || strings.ContainsAny(title, "\r\n") {
-		return errors.New("enter a single-line task title")
+	title, p, err := splitTitle(title, "task title")
+	if err != nil {
+		return err
 	}
 	if p != PriorityNone {
 		selected.Priority = p
 	}
-	to, err := to.normalized()
+	to, err = to.normalized()
 	if err != nil {
 		return err
 	}
@@ -690,7 +716,7 @@ func insertBlockAt(lines []string, idx int, block []string) []string {
 	if strings.TrimSpace(lines[idx]) != "" {
 		addition = append(addition, "")
 	}
-	return insertLines(lines, idx, addition)
+	return slices.Concat(lines[:idx], addition, lines[idx:])
 }
 
 func trimBlankEnd(lines []string, end, minimum int) int {
@@ -712,14 +738,6 @@ func trimBlankLines(lines []string) []string {
 // allBlank reports whether every one of lines is blank, as when there are none.
 func allBlank(lines []string) bool {
 	return !slices.ContainsFunc(lines, func(line string) bool { return strings.TrimSpace(line) != "" })
-}
-
-func insertLines(lines []string, index int, addition []string) []string {
-	result := make([]string, 0, len(lines)+len(addition))
-	result = append(result, lines[:index]...)
-	result = append(result, addition...)
-	result = append(result, lines[index:]...)
-	return result
 }
 
 func normalizedTaskLine(selected Task, title string, done bool, p Priority) string {
@@ -807,7 +825,7 @@ func readFileAndMode(path string) ([]byte, os.FileMode, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	defer func() { _ = f.Close() }() // Read-only, so a close error cannot lose data.
+	defer f.Close()
 	info, err := f.Stat()
 	if err != nil {
 		return nil, 0, err

@@ -4,18 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/nebarg/todo-cli/internal/store"
 	"github.com/nebarg/todo-cli/internal/ui"
 )
-
-// deleteConfirmation is a planned delete of one task with its details, or of
-// every task in a category or branch, waiting for the user to confirm it.
-type deleteConfirmation struct {
-	removal  store.Removal
-	group    string // the category or branch that goes, such as the "docs" category, or "" for one task
-	subtasks int    // how many subtasks go with one task
-}
 
 // startDelete asks to delete the selected task of todo.md, or every task of
 // the selected category or branch, done or not.
@@ -45,7 +36,13 @@ func (m *model) startDelete() {
 		return
 	}
 	_, subtasks := m.selectedSubtasks()
-	m.overlay = &deleteConfirmation{removal: removal, subtasks: subtasks}
+	m.overlay = &removalConfirmation{
+		removal: removal,
+		title:   fmt.Sprintf("Delete \"%s\"?", selected.Text),
+		notes:   []string{goesWithIt(selected, subtasks), emptiedGroups(removal)},
+		action:  "delete",
+		done:    fmt.Sprintf("Deleted \"%s\"", selected.Text),
+	}
 	m.status = ""
 }
 
@@ -62,46 +59,30 @@ func (m *model) startGroupDelete(row navigationRow) {
 		m.writeFailed(err)
 		return
 	}
-	name := `the "` + row.name + `" category`
+	kind := "category"
 	if row.kind == rowBranch {
-		name = `the "` + row.name + `" branch`
+		kind = "branch"
 	}
-	m.overlay = &deleteConfirmation{removal: removal, group: name}
+	group := fmt.Sprintf("the \"%s\" %s and its %s", row.name, kind, taskCount(len(removal.Tasks)))
+	m.overlay = &removalConfirmation{
+		removal: removal,
+		title:   "Delete " + group + "?",
+		notes:   []string{openAndDone(removal.Tasks)},
+		action:  "delete",
+		done:    "Deleted " + group,
+	}
 	m.status = ""
 }
 
-func (d *deleteConfirmation) update(msg tea.Msg) (overlay, tea.Msg, tea.Cmd) {
-	return confirmOnY(d, msg, removalConfirmedMsg{d.removal, d.doneStatus()})
-}
-
-// doneStatus reports the delete once it is applied.
-func (d *deleteConfirmation) doneStatus() string {
-	if d.group != "" {
-		return fmt.Sprintf("Deleted %s and its %s", d.group, taskCount(len(d.removal.Tasks)))
-	}
-	return fmt.Sprintf("Deleted \"%s\"", d.text())
-}
-
-func (d *deleteConfirmation) view(theme ui.Theme, _, _ int) string { return d.render(theme) }
-
-func (d *deleteConfirmation) render(theme ui.Theme) string {
-	if d.group != "" {
-		title := fmt.Sprintf("Delete %s and its %s?", d.group, taskCount(len(d.removal.Tasks)))
-		return renderConfirmation(theme, title, []string{openAndDone(d.removal.Tasks)}, "delete")
-	}
-	title := fmt.Sprintf("Delete \"%s\"?", d.text())
-	return renderConfirmation(theme, title, []string{d.goesWithIt(), emptiedGroups(d.removal)}, "delete")
-}
-
-// goesWithIt names what a task takes with it, as in "Its details and 2
-// subtasks go too.", or is "" for a task with neither.
-func (d *deleteConfirmation) goesWithIt() string {
+// goesWithIt names what t takes with it, as in "Its details and 2 subtasks go
+// too.", or is "" for a task with neither.
+func goesWithIt(t store.Task, subtasks int) string {
 	var parts []string
-	if strings.TrimSpace(d.removal.Tasks[0].Details) != "" {
+	if strings.TrimSpace(t.Details) != "" {
 		parts = append(parts, "details")
 	}
-	if d.subtasks > 0 {
-		parts = append(parts, ui.Plural(d.subtasks, "subtask", "subtasks"))
+	if subtasks > 0 {
+		parts = append(parts, ui.Plural(subtasks, "subtask", "subtasks"))
 	}
 	if len(parts) == 0 {
 		return ""
@@ -121,5 +102,3 @@ func openAndDone(tasks []store.Task) string {
 	}
 	return strings.Join(counts, ", ")
 }
-
-func (d *deleteConfirmation) text() string { return d.removal.Tasks[0].Text }

@@ -1,7 +1,10 @@
 package project_test
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/nebarg/todo-cli/internal/project"
@@ -28,10 +31,62 @@ func TestHasLocalBranch(t *testing.T) {
 		{"outside Git", project.Repo{}, "main", false},
 	} {
 		t.Run(item.name, func(t *testing.T) {
-			if exists := item.project.HasLocalBranch(item.branch); exists != item.exists {
-				t.Fatalf("HasLocalBranch(%q) = %v, want %v", item.branch, exists, item.exists)
+			if exists, err := item.project.HasLocalBranch(item.branch); err != nil || exists != item.exists {
+				t.Fatalf("HasLocalBranch(%q) = %v, %v; want %v", item.branch, exists, err, item.exists)
 			}
 		})
+	}
+}
+
+func TestCurrent(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir()) // Git names the root without symlinks
+	if err != nil {
+		t.Fatal(err)
+	}
+	projecttest.Repo(t, root, "main")
+	sub := filepath.Join(root, "sub")
+	if err := os.Mkdir(sub, 0755); err != nil {
+		t.Fatal(err)
+	}
+	bare := t.TempDir()
+	projecttest.Git(t, bare, "init", "-q", "--bare")
+	for _, item := range []struct{ name, dir, root string }{
+		{"below the root", sub, root},
+		{"outside Git", t.TempDir(), ""},
+		{"a bare repository", bare, ""},
+	} {
+		t.Run(item.name, func(t *testing.T) {
+			t.Chdir(item.dir)
+			if repo, err := project.Current(); err != nil || repo.Root != item.root {
+				t.Fatalf("Current() = %+v, %v; want the root %q", repo, err, item.root)
+			}
+		})
+	}
+	t.Run("without Git installed", func(t *testing.T) {
+		t.Chdir(sub)
+		t.Setenv("PATH", t.TempDir())
+		if repo, err := project.Current(); err != nil || repo.Root != "" {
+			t.Fatalf("Current() = %+v, %v; want no repository", repo, err)
+		}
+	})
+}
+
+// Taking a failure for being outside Git would file tasks in the wrong place
+// and call every branch unknown, so each question reports it.
+func TestGitFailuresAreReported(t *testing.T) {
+	dir := t.TempDir()
+	repo := projecttest.Repo(t, dir, "main")
+	projecttest.BreakRepo(t, dir)
+	t.Chdir(dir)
+	for name, ask := range map[string]func() error{
+		"Current":          func() error { _, err := project.Current(); return err },
+		"CurrentBranch":    func() error { _, err := repo.CurrentBranch(); return err },
+		"LocalBranchState": func() error { _, err := repo.LocalBranchState(); return err },
+		"HasLocalBranch":   func() error { _, err := repo.HasLocalBranch("main"); return err },
+	} {
+		if err := ask(); err == nil || !strings.Contains(err.Error(), "bad config") {
+			t.Errorf("%s = %v, want Git's own message", name, err)
+		}
 	}
 }
 
@@ -58,9 +113,9 @@ func TestLocalBranchState(t *testing.T) {
 		{"outside Git", project.Repo{}, nil, "", false},
 	} {
 		t.Run(item.name, func(t *testing.T) {
-			branches, current, verified := item.project.LocalBranchState()
-			if !slices.Equal(branches, item.branches) || current != item.current || verified != item.verified {
-				t.Fatalf("LocalBranchState() = %q, %q, %v; want %q, %q, %v", branches, current, verified, item.branches, item.current, item.verified)
+			state, err := item.project.LocalBranchState()
+			if err != nil || !slices.Equal(state.Branches, item.branches) || state.Current != item.current || state.Verified != item.verified {
+				t.Fatalf("LocalBranchState() = %+v, %v; want %q, %q, %v", state, err, item.branches, item.current, item.verified)
 			}
 		})
 	}

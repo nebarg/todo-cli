@@ -290,7 +290,7 @@ func TestClearingDoneTasksTakesTheirSubtasks(t *testing.T) {
 		t.Fatalf("hints = %q", hints)
 	}
 	m = press(m, "X")
-	dialog := strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(confirmation(t, m).render(m.theme)), "│", " ")), " ")
+	dialog := strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(confirmation(t, m).view(m.theme, 0, 0)), "│", " ")), " ")
 	if !strings.Contains(dialog, "Remove 1 done task and 1 done subtask from General? 2 subtasks go with their tasks, 1 of them open.") {
 		t.Fatalf("clear dialog = %q", dialog)
 	}

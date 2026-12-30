@@ -67,9 +67,7 @@ func renderHelp(theme ui.Theme) string {
 	}
 	body := lipgloss.JoinHorizontal(lipgloss.Top, helpNavigate.render(theme, keyWidth), "    ", helpTasks.render(theme, keyWidth))
 	content := body + "\n\n" + theme.RenderHints(helpApp) + "\n\n" + priorityLegend(theme)
-	return lipgloss.NewStyle().Padding(0, 2).
-		Border(lipgloss.RoundedBorder()).BorderForeground(theme.Color(ui.RoleFocus)).BorderBackground(theme.Color(ui.RoleModal)).
-		Background(theme.Color(ui.RoleModal)).Render(ui.OnBackground(content, theme.Color(ui.RoleModal)))
+	return theme.Dialog(ui.RoleFocus).Padding(0, 2).Render(ui.OnBackground(content, theme.Color(ui.RoleModal)))
 }
 
 func (s helpSection) render(theme ui.Theme, keyWidth int) string {

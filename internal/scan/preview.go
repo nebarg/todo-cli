@@ -19,7 +19,7 @@ func ReadContext(path string, line, radius int) ([]ContextLine, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = f.Close() }() // Read-only, so a close error cannot lose data.
+	defer f.Close()
 	start := max(line-radius, 1)
 	end := line + radius
 	var result []ContextLine

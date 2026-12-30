@@ -442,15 +442,15 @@ func TestGitAnswerUpdatesAnOpenBranchForm(t *testing.T) {
 	f := form(t, m)
 	f.scope.SetValue("feature")
 	f.resetBranchCursor()
-	m.setBranches(branchStateMsg{branches: []string{"feature/a", "feature/b", "main"}, current: "main", verified: true})
+	m.setBranches(project.BranchState{Branches: []string{"feature/a", "feature/b", "main"}, Current: "main", Verified: true})
 	if got := f.chosenBranch(); got != "feature/b" {
 		t.Fatalf("a new branch moved the highlight to %q", got)
 	}
-	m.setBranches(branchStateMsg{branches: []string{"feature/a", "main"}, current: "main", verified: true})
+	m.setBranches(project.BranchState{Branches: []string{"feature/a", "main"}, Current: "main", Verified: true})
 	if got := f.chosenBranch(); got != "" {
 		t.Fatalf("the highlighted branch went, and %q was chosen in its place", got)
 	}
-	m.setBranches(branchStateMsg{branches: []string{"feature/a", "main"}, current: "feature/a", verified: true})
+	m.setBranches(project.BranchState{Branches: []string{"feature/a", "main"}, Current: "feature/a", Verified: true})
 	if f.scope.Value() != "feature" {
 		t.Fatalf("a new current branch replaced the branch being typed: %q", f.scope.Value())
 	}
@@ -458,9 +458,23 @@ func TestGitAnswerUpdatesAnOpenBranchForm(t *testing.T) {
 	m.overlay = nil
 	m.startTaskModal(modalAddBranch)
 	f = form(t, m)
-	m.setBranches(branchStateMsg{branches: []string{"feature/a", "main"}, current: "feature/a", verified: true})
+	m.setBranches(project.BranchState{Branches: []string{"feature/a", "main"}, Current: "feature/a", Verified: true})
 	if f.scope.Value() != "feature/a" || f.chosenBranch() != "feature/a" {
 		t.Fatalf("the form kept the old current branch: %q, chose %q", f.scope.Value(), f.chosenBranch())
+	}
+}
+
+func TestBranchPickerWithNothingHighlightedStartsAtEitherEnd(t *testing.T) {
+	for _, c := range []struct {
+		key  rune
+		want string
+	}{{tea.KeyUp, "d"}, {tea.KeyDown, "a"}} {
+		m, _ := modelWithTasks(t, "- [ ] Task\n")
+		m.localBranches = []string{"a", "b", "c", "d"} // with none checked out
+		m = pressMsg(pressTab(press(m, "b")), tea.KeyPressMsg{Code: c.key})
+		if got := form(t, m).chosenBranch(); got != c.want {
+			t.Errorf("%s highlighted %q, want %q", tea.KeyPressMsg{Code: c.key}, got, c.want)
+		}
 	}
 }
 

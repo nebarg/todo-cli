@@ -90,7 +90,7 @@ func TestReadmeTasksOpenFromGeneralAndOnlyToggle(t *testing.T) {
 	}
 	for _, key := range []string{"p", "c", "X", "a"} {
 		pressKey(t, m, key)
-		if m.status != readmeReadOnly || isOpen[*categoryPrompt](m) || isOpen[*clearConfirmation](m) || isOpen[*taskModal](m) {
+		if m.status != readmeReadOnly || isOpen[*categoryPrompt](m) || isOpen[*removalConfirmation](m) || isOpen[*taskModal](m) {
 			t.Fatalf("%s on a README task was not refused: %q", key, m.status)
 		}
 	}
@@ -257,7 +257,7 @@ func TestReadmeHeadingsOpenFromTheReadmeGroup(t *testing.T) {
 	}
 	for _, key := range []string{"backspace", "X"} {
 		press(m, key)
-		if m.status != readmeReadOnly || isOpen[*deleteConfirmation](m) || isOpen[*clearConfirmation](m) {
+		if m.status != readmeReadOnly || isOpen[*removalConfirmation](m) {
 			t.Fatalf("%q on a README heading was not refused: %q", key, m.status)
 		}
 	}

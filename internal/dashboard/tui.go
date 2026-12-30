@@ -81,8 +81,11 @@ func newModel(file string, repo project.Repo, files filesui.Model) (*model, erro
 	m := &model{file: file, project: repo, appearance: appearance, theme: appearance.Theme(ui.Terminal{}), width: 100, height: 30, files: files, mac: runtime.GOOS == "darwin"}
 	m.layoutFiles()
 	// Before the dashboard is drawn, Git is asked directly.
-	state := branchState(repo)
-	m.currentBranch = state.current
+	state, err := repo.LocalBranchState()
+	if err != nil {
+		return nil, err
+	}
+	m.currentBranch = state.Current
 	m.setBranches(state)
 	if err := m.readTasks(true, nil); err != nil {
 		return nil, err
@@ -118,7 +121,6 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.keyboardEnhanced = msg.SupportsKeyDisambiguation()
 	case filesui.ScannedMsg:
 		cmd := m.files.Update(msg)
-		m.status = ""
 		if err := m.files.Err(); err != nil {
 			m.status = "File scan failed: " + err.Error()
 		}
@@ -134,17 +136,19 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, m.files.Scan()
 	case branchStateMsg:
-		m.setBranches(msg)
+		m.setBranches(msg.state)
 	case projectStateMsg:
 		m.setProject(msg)
+	case gitFailedMsg:
+		m.status = msg.err.Error()
 	case filesChangedMsg:
 		return m, m.filesChanged(msg)
 	case taskSavedMsg:
-		return m.taskSaved(msg)
+		m.taskSaved(msg)
 	case categorySetMsg:
-		return m.categorySet(msg)
+		m.categorySet(msg)
 	case removalConfirmedMsg:
-		return m.applyRemoval(msg)
+		m.applyRemoval(msg)
 	case tea.PasteMsg:
 		if m.overlay != nil {
 			return m, m.updateOverlay(msg)
@@ -339,13 +343,8 @@ func (m *model) stepTask(delta int) {
 	l.cursor, m.detailScroll = i, 0
 }
 
-// scrollDetails moves the detail pane delta lines, stopping at its top and
-// bottom, so scrolling back the other way moves it straight away. The scroll
-// is brought within the bottom first, as resizing the terminal or editing
-// the task can move the bottom above it.
 func (m *model) scrollDetails(delta int) {
-	bottom := m.detailBottom()
-	m.detailScroll = max(0, min(min(m.detailScroll, bottom)+delta, bottom))
+	m.detailScroll = ui.Scroll(m.detailScroll, delta, m.detailBottom())
 }
 
 // selectedTask is the selected task of todo.md; a README task is not one.
@@ -497,50 +496,58 @@ func (m *model) cyclePriority() {
 	m.status = ""
 }
 
-// branchStateMsg is the local branches and the current branch as Git
-// listed them. verified is false when there was no Git repository to ask.
-type branchStateMsg struct {
-	branches []string
-	current  string
-	verified bool
-}
+// branchStateMsg is the local branches and the current branch as Git listed
+// them in the background.
+type branchStateMsg struct{ state project.BranchState }
 
-func branchState(repo project.Repo) branchStateMsg {
-	branches, current, verified := repo.LocalBranchState()
-	return branchStateMsg{branches: branches, current: current, verified: verified}
-}
+// gitFailedMsg is why Git couldn't answer in the background. The dashboard
+// shows it, and keeps what Git last reported.
+type gitFailedMsg struct{ err error }
 
 // checkBranches asks Git for the local branches in the background, so the
 // dashboard doesn't wait on it.
 func (m *model) checkBranches() tea.Cmd {
 	repo := m.project
-	return func() tea.Msg { return branchState(repo) }
+	return func() tea.Msg {
+		state, err := repo.LocalBranchState()
+		if err != nil {
+			return gitFailedMsg{err}
+		}
+		return branchStateMsg{state}
+	}
 }
 
 // setBranches takes the local branches Git listed, passing them on to an
 // open branch task form.
-func (m *model) setBranches(msg branchStateMsg) {
-	m.localBranches, m.branchesVerified = msg.branches, msg.verified
+func (m *model) setBranches(state project.BranchState) {
+	m.localBranches, m.branchesVerified = state.Branches, state.Verified
 	f, ok := m.overlay.(*taskModal)
 	if !ok || !f.branchScope() {
 		return
 	}
-	f.setBranches(msg.branches, msg.current)
+	f.setBranches(state.Branches, state.Current)
 }
 
 // projectStateMsg is the repository, current branch and local branches as
 // Git reported them when r reloaded.
 type projectStateMsg struct {
 	project  project.Repo
-	branches branchStateMsg
+	branches project.BranchState
 }
 
 // reloadProject asks Git in the background for the repository, its current
 // branch and its local branches.
 func reloadProject() tea.Cmd {
 	return func() tea.Msg {
-		repo := project.Current()
-		return projectStateMsg{project: repo, branches: branchState(repo)}
+		repo, err := project.Current()
+		if err != nil {
+			return gitFailedMsg{err}
+		}
+		state, err := repo.LocalBranchState()
+		if err != nil {
+			return gitFailedMsg{err}
+		}
+		return projectStateMsg{project: repo, branches: state}
 	}
 }
 
@@ -549,7 +556,7 @@ func reloadProject() tea.Cmd {
 // new current branch, as at startup; a branch opened by hand stays open.
 func (m *model) setProject(msg projectStateMsg) {
 	previous := m.currentBranch
-	m.project, m.currentBranch = msg.project, msg.branches.current
+	m.project, m.currentBranch = msg.project, msg.branches.Current
 	m.setBranches(msg.branches)
 	if m.currentBranch != previous && previous != "" && m.branch.open == branchGroup(previous) {
 		m.branch.leave()

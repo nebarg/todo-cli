@@ -94,7 +94,6 @@ func (m *model) startTaskModal(mode modalMode) tea.Cmd {
 	modal.title.Prompt = ""
 	modal.title.ShowLineNumbers = false
 	modal.title.Placeholder = "What needs doing?"
-	modal.title.SetHeight(2)
 	modal.scope.Prompt = ""
 	if modal.branchScope() {
 		modal.scope.Placeholder = "Search local branches, or name a new one"
@@ -129,14 +128,14 @@ type taskSavedMsg struct {
 
 // taskSaved follows a new task, or one an edit moved to another category or
 // branch, to where it now lives.
-func (m *model) taskSaved(msg taskSavedMsg) (tea.Model, tea.Cmd) {
+func (m *model) taskSaved(msg taskSavedMsg) {
 	var changed []store.Task
 	if !msg.added {
 		changed = append(changed, msg.task)
 	}
 	if err := m.refresh(changed...); err != nil {
 		m.status = err.Error()
-		return m, nil
+		return
 	}
 	switch {
 	case msg.added || msg.moved && m.all == nil:
@@ -151,7 +150,6 @@ func (m *model) taskSaved(msg taskSavedMsg) (tea.Model, tea.Cmd) {
 	}
 	m.detailScroll = 0
 	m.status = ""
-	return m, nil
 }
 
 // update records what each message changes in the fields, so ctrl+z can
@@ -234,9 +232,6 @@ func (f *taskModal) view(theme ui.Theme, width, height int) string {
 func (f *taskModal) key(msg tea.KeyPressMsg) (overlay, tea.Msg, tea.Cmd) {
 	switch {
 	case key.Matches(msg, formKeys.Cancel):
-		f.title.Blur()
-		f.scope.Blur()
-		f.details.Blur()
 		return nil, nil, nil
 	case key.Matches(msg, formKeys.Save):
 		if err := f.save(); err != nil {
@@ -257,9 +252,7 @@ func (f *taskModal) key(msg tea.KeyPressMsg) (overlay, tea.Msg, tea.Cmd) {
 		return f, nil, f.focusField(f.stepField(-1))
 	case key.Matches(msg, formKeys.Down):
 		if f.branchScope() && f.field == scopeField {
-			if count := len(f.branchChoices()); count > 0 {
-				f.branchCursor = (f.branchCursor + 1) % count
-			}
+			f.moveBranchCursor(1)
 			return f, nil, nil
 		}
 		if f.field == titleField && f.title.Line() < strings.Count(f.title.Value(), "\n") {
@@ -281,12 +274,10 @@ func (f *taskModal) key(msg tea.KeyPressMsg) (overlay, tea.Msg, tea.Cmd) {
 		}
 		if f.field == scopeField {
 			if f.branchScope() {
-				if count := len(f.branchChoices()); count > 0 {
-					f.branchCursor = (f.branchCursor - 1 + count) % count
-				}
+				f.moveBranchCursor(-1)
 				return f, nil, nil
 			}
-			return f, nil, f.focusField(0)
+			return f, nil, f.focusField(titleField)
 		}
 		if f.field == detailsField && f.details.Line() == 0 {
 			return f, nil, f.focusField(f.stepField(-1))
@@ -458,6 +449,17 @@ func (f *taskModal) setBranches(branches []string, current string) {
 	f.branchCursor = slices.Index(f.branchChoices(), highlighted)
 }
 
+// moveBranchCursor highlights the branch step, -1 or 1, from the highlighted
+// one, wrapping past either end. With none highlighted, down starts at the
+// first and up at the last.
+func (f *taskModal) moveBranchCursor(step int) {
+	from := f.branchCursor
+	if step < 0 {
+		from = max(from, 0)
+	}
+	f.branchCursor = ui.Wrap(from, step, len(f.branchChoices()))
+}
+
 func (f *taskModal) resetBranchCursor() {
 	if strings.TrimSpace(f.scope.Value()) == "" {
 		f.branchCursor = -1
@@ -571,9 +573,8 @@ func (f *taskModal) resize(theme ui.Theme, width, height int) {
 const modalBorder = 1
 
 func (f *taskModal) render(theme ui.Theme, width, height int) string {
-	return lipgloss.NewStyle().Width(width).Height(height).Padding(0, 2, 0, 1).
-		Border(lipgloss.RoundedBorder()).BorderForeground(theme.Color(ui.RoleFocus)).BorderBackground(theme.Color(ui.RoleModal)).
-		Background(theme.Color(ui.RoleModal)).Render(strings.Join(f.contentLines(theme, width, height), "\n"))
+	return theme.Dialog(ui.RoleFocus).Width(width).Height(height).Padding(0, 2, 0, 1).
+		Render(strings.Join(f.contentLines(theme, width, height), "\n"))
 }
 
 // contentLines lays out the form. Every line starts with a one-cell gutter

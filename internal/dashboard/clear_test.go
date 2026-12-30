@@ -61,7 +61,7 @@ func TestClearDoneFollowsWhereYouAre(t *testing.T) {
 			m, path := clearModel(t)
 			item.setup(m)
 			m = press(m, "X")
-			if !isOpen[*clearConfirmation](m) {
+			if !isOpen[*removalConfirmation](m) {
 				t.Fatalf("X did not ask for confirmation: %q", m.status)
 			}
 			if dialog := ansi.Strip(m.View().Content); !strings.Contains(dialog, item.prompt) {
@@ -82,7 +82,7 @@ func TestClearDoneFollowsWhereYouAre(t *testing.T) {
 					t.Errorf("%q was removed: %s", kept, content)
 				}
 			}
-			if isOpen[*clearConfirmation](m) || !strings.HasPrefix(m.status, "Removed ") {
+			if isOpen[*removalConfirmation](m) || !strings.HasPrefix(m.status, "Removed ") {
 				t.Fatalf("status after clearing = %q", m.status)
 			}
 		})
@@ -104,7 +104,7 @@ func TestClearDoneNamesHeadingsItEmpties(t *testing.T) {
 	m, _ := clearModel(t)
 	m.openAllTasks()
 	m = press(m, "X")
-	dialog := strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(confirmation(t, m).render(m.theme)), "│", " ")), " ")
+	dialog := strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(confirmation(t, m).view(m.theme, 0, 0)), "│", " ")), " ")
 	if !strings.Contains(dialog, `The empty "docs" category and the empty "feature/x" branch will be removed too.`) || !strings.Contains(dialog, "y remove") {
 		t.Fatalf("dialog = %s", dialog)
 	}
@@ -123,7 +123,7 @@ func TestClearDoneOnlyRemovesOnY(t *testing.T) {
 			m = press(m, "X")
 			updated, _ := m.Update(tea.KeyPressMsg{Code: map[string]rune{"esc": tea.KeyEsc, "n": 'n', "enter": tea.KeyEnter, "X": 'X'}[key], Text: map[string]string{"n": "n", "X": "X"}[key]})
 			m = updated.(*model)
-			if isOpen[*clearConfirmation](m) || readFile(t, path) != clearContent {
+			if isOpen[*removalConfirmation](m) || readFile(t, path) != clearContent {
 				t.Fatalf("%s did not cancel cleanly", key)
 			}
 		})
@@ -185,12 +185,12 @@ func TestClearHintOnlyWithDoneTasks(t *testing.T) {
 		t.Fatalf("footer offers clearing with nothing done: %q", footer)
 	}
 	m = press(m, "X")
-	if isOpen[*clearConfirmation](m) || m.status != "No done tasks to clear" {
+	if isOpen[*removalConfirmation](m) || m.status != "No done tasks to clear" {
 		t.Fatalf("X with nothing done = %q", m.status)
 	}
 	m.focus = sourcePane
 	m = press(m, "X")
-	if isOpen[*clearConfirmation](m) || m.status != "File todos are read only" {
+	if isOpen[*removalConfirmation](m) || m.status != "File todos are read only" {
 		t.Fatalf("X on file TODOs = %q", m.status)
 	}
 }
@@ -220,7 +220,7 @@ func TestClearInsideMissingBranchOnlyClearsDoneTasks(t *testing.T) {
 		t.Fatalf("footer = %q", footer)
 	}
 	m = press(m, "X")
-	if dialog := ansi.Strip(confirmation(t, m).render(m.theme)); !strings.Contains(dialog, "Remove 1 done task from "+branchIcon+" feature/gone?") || strings.Contains(dialog, "Git") {
+	if dialog := ansi.Strip(confirmation(t, m).view(m.theme, 0, 0)); !strings.Contains(dialog, "Remove 1 done task from "+branchIcon+" feature/gone?") || strings.Contains(dialog, "Git") {
 		t.Fatalf("dialog = %s", dialog)
 	}
 	m = press(m, "y")
@@ -236,7 +236,7 @@ func TestClearingBranchesKeepsTasksOfBranchesNotInGit(t *testing.T) {
 		t.Fatalf("footer = %q", footer)
 	}
 	m = press(m, "X")
-	if dialog := ansi.Strip(confirmation(t, m).render(m.theme)); !strings.Contains(dialog, "Remove 2 done tasks from Branches?") || strings.Contains(dialog, "Git") {
+	if dialog := ansi.Strip(confirmation(t, m).view(m.theme, 0, 0)); !strings.Contains(dialog, "Remove 2 done tasks from Branches?") || strings.Contains(dialog, "Git") {
 		t.Fatalf("dialog = %s", dialog)
 	}
 	m = press(m, "y")

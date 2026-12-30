@@ -83,8 +83,8 @@ func parseReadme(lines []string) []ReadmeTask {
 		}
 		// A line of code is text, so code in a list item is in its details,
 		// and code against the margin ends the list.
-		parts := taskLine.FindStringSubmatch(raw)
-		isItem := !code[i] && parts != nil && strings.TrimSpace(parts[3]) != ""
+		item, isItem := parseItem(raw)
+		isItem = isItem && !code[i]
 		indent := len(taskIndent(raw))
 		if strings.TrimSpace(raw) != "" {
 			parents = enclosing(parents, indent)
@@ -93,7 +93,7 @@ func parseReadme(lines []string) []ReadmeTask {
 		if len(parents) > 0 {
 			owner = parents[len(parents)-1].owner
 		}
-		checkbox := isItem && parts[2] != ""
+		checkbox := isItem && item.checkbox
 		if owner >= 0 && !checkbox {
 			details[owner] = append(details[owner], raw)
 			if isItem {
@@ -104,14 +104,14 @@ func parseReadme(lines []string) []ReadmeTask {
 		if !isItem {
 			continue
 		}
-		t := ReadmeTask{Line: i, Heading: heading, Subtask: len(parents) > 0, raw: raw, Done: parts[2] == "x" || parts[2] == "X"}
-		t.Text, t.Level = splitReadmeLevel(strings.TrimSpace(parts[3]))
+		t := ReadmeTask{Line: i, Heading: heading, Subtask: len(parents) > 0, raw: raw, Done: item.done}
+		t.Text, t.Level = splitReadmeLevel(strings.TrimSpace(item.text))
 		tasks, details = append(tasks, t), append(details, nil)
-		item := readmeItem{indent: indent, owner: -1}
+		parent := readmeItem{indent: indent, owner: -1}
 		if checkbox {
-			item.owner = len(tasks) - 1
+			parent.owner = len(tasks) - 1
 		}
-		parents = append(parents, item)
+		parents = append(parents, parent)
 	}
 	for i := range tasks {
 		tasks[i].Details = dedent(details[i])
@@ -180,12 +180,12 @@ func splitReadmeLevel(text string) (string, string) {
 // order, are left alone.
 func ToggleReadme(path string, selected ReadmeTask) error {
 	return rewriteTask(path, selected.task(), func(lines []string) []string {
-		parts := taskLine.FindStringSubmatch(selected.raw)
+		item, _ := parseItem(selected.raw)
 		mark := "x"
 		if selected.Done {
 			mark = " "
 		}
-		lines[selected.Line] = parts[1] + "[" + mark + "] " + parts[3]
+		lines[selected.Line] = item.bullet + "[" + mark + "] " + item.text
 		return lines
 	})
 }

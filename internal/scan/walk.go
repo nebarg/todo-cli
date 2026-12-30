@@ -2,57 +2,14 @@ package scan
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
-	"sync"
 )
-
-// scanFiles reads each file walkFiles finds under dir for its to-dos. Files
-// are read in parallel while the walk is still finding them.
-func scanFiles(ctx context.Context, dir string, exclude Exclude) ([]Match, error) {
-	jobs := make(chan string, 128)
-	found := make(chan []Match, 128)
-	var wg sync.WaitGroup
-	for range min(runtime.GOMAXPROCS(0), 8) {
-		wg.Go(func() {
-			for path := range jobs {
-				if ctx.Err() != nil {
-					return
-				}
-				if matches := scanFile(dir, path); len(matches) > 0 {
-					found <- matches
-				}
-			}
-		})
-	}
-	var walkErr error
-	wg.Go(func() {
-		defer close(jobs)
-		walkErr = walkFiles(ctx, dir, exclude, func(path string) {
-			select {
-			case jobs <- path:
-			case <-ctx.Done():
-			}
-		})
-	})
-	go func() { wg.Wait(); close(found) }()
-
-	var matches []Match
-	for fileMatches := range found {
-		matches = append(matches, fileMatches...)
-	}
-	if err := cmp.Or(ctx.Err(), walkErr); err != nil {
-		return nil, err
-	}
-	return sortedMatches(matches), nil
-}
 
 // walkFiles adds each file under dir to read, relative to dir. It skips
 // excluded directories, Markdown, and whatever a repository's gitignores,
@@ -62,16 +19,15 @@ func walkFiles(ctx context.Context, dir string, exclude Exclude, add func(string
 	if err != nil {
 		return err
 	}
-	w := walker{ctx: ctx, dir: dir, exclude: exclude, add: add}
+	w := walker{dir: dir, exclude: exclude, add: add}
 	if content, err := os.ReadFile(globalIgnoreFile()); err == nil {
 		w.global = parseIgnore(string(content), 0)
 	}
-	return w.walk(".", w.enclosingScope())
+	return w.walk(ctx, ".", w.enclosingScope())
 }
 
 // walker finds the files to read under dir.
 type walker struct {
-	ctx     context.Context
 	dir     string
 	exclude Exclude
 	global  []ignoreRule // the user's global gitignore, which applies in every repository
@@ -80,8 +36,8 @@ type walker struct {
 
 // walk adds the files in rel, a directory, and below. scope is the
 // directory's place in its repository, before its own entries are seen.
-func (w *walker) walk(rel string, scope ignoreScope) error {
-	if err := w.ctx.Err(); err != nil {
+func (w *walker) walk(ctx context.Context, rel string, scope ignoreScope) error {
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	path := filepath.Join(w.dir, rel)
@@ -110,7 +66,7 @@ func (w *walker) walk(rel string, scope ignoreScope) error {
 			}
 			sub := scope
 			sub.segments = segments
-			if err := w.walk(child, sub); err != nil {
+			if err := w.walk(ctx, child, sub); err != nil {
 				return err
 			}
 		case entry.Type().IsRegular() && !isMarkdown(name) && !scope.ignores(segments, false):
@@ -180,7 +136,7 @@ func scanFile(dir, relative string) []Match {
 	if err != nil {
 		return nil
 	}
-	defer func() { _ = file.Close() }() // Read-only, so a close error cannot lose data.
+	defer file.Close()
 	content, ok := readText(file, info.Size())
 	if !ok {
 		return nil

@@ -4,11 +4,11 @@ package scan
 import (
 	"cmp"
 	"context"
-	"fmt"
-	"os"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/nebarg/todo-cli/internal/level"
 )
@@ -40,16 +40,44 @@ func newMatch(path string, line int, text string, c todoComment) Match {
 // its comments from its code. Results are sorted most urgent first,
 // then by path and line. Ignored and Markdown files and those over 1 MB are
 // skipped, as are directories in exclude and those starting with a dot;
-// hidden files are read. Cancelling ctx stops the scan.
+// hidden files are read. Files are read in parallel while the walk is still
+// finding them. Cancelling ctx stops the scan.
 func Source(ctx context.Context, dir string, exclude Exclude) ([]Match, error) {
-	info, err := os.Stat(dir)
-	if err != nil {
+	jobs := make(chan string, 128)
+	found := make(chan []Match, 128)
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), 8) {
+		wg.Go(func() {
+			for path := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
+				if matches := scanFile(dir, path); len(matches) > 0 {
+					found <- matches
+				}
+			}
+		})
+	}
+	var walkErr error
+	wg.Go(func() {
+		defer close(jobs)
+		walkErr = walkFiles(ctx, dir, exclude, func(path string) {
+			select {
+			case jobs <- path:
+			case <-ctx.Done():
+			}
+		})
+	})
+	go func() { wg.Wait(); close(found) }()
+
+	var matches []Match
+	for fileMatches := range found {
+		matches = append(matches, fileMatches...)
+	}
+	if err := cmp.Or(ctx.Err(), walkErr); err != nil {
 		return nil, err
 	}
-	if !info.IsDir() {
-		return nil, fmt.Errorf("not a directory: %s", dir)
-	}
-	return scanFiles(ctx, dir, exclude)
+	return sortedMatches(matches), nil
 }
 
 // sortedMatches orders matches by level, then file and line, so parallel

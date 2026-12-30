@@ -10,6 +10,11 @@ linters:
     - recvcheck
     - thelper
     - unparam
+  settings:
+    errcheck:
+      # Lets a file that was only read be closed with a plain defer f.Close().
+      exclude-functions:
+        - (*os.File).Close
 
 formatters:
   enable:

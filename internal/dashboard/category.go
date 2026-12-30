@@ -69,10 +69,10 @@ type categorySetMsg struct{ task store.Task }
 
 // categorySet follows a recategorised task: to its new category in General,
 // or to its new place in the All tasks view.
-func (m *model) categorySet(msg categorySetMsg) (tea.Model, tea.Cmd) {
+func (m *model) categorySet(msg categorySetMsg) {
 	if err := m.refresh(msg.task); err != nil {
 		m.status = err.Error()
-		return m, nil
+		return
 	}
 	switch {
 	case m.all != nil:
@@ -81,7 +81,6 @@ func (m *model) categorySet(msg categorySetMsg) (tea.Model, tea.Cmd) {
 		m.reveal(msg.task)
 	}
 	m.status = ""
-	return m, nil
 }
 
 // update records what each message changes in the input, so ctrl+z can undo

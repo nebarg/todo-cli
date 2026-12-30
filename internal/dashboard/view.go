@@ -387,7 +387,7 @@ func (m *model) renderPanel(width, height int, lines []string) string {
 }
 
 func (m *model) renderNavigationPane(rows []navigationRow, cursor int, kind pane, width, height int) string {
-	innerWidth := max(1, width-4)
+	innerWidth := ui.ContentWidth(width)
 	var lines []string
 	if crumbs := m.breadcrumb(kind); len(crumbs) > 1 {
 		completed, count := 0, 0
@@ -485,15 +485,14 @@ func renderTaskRow(theme ui.Theme, row navigationRow, width int, selected bool) 
 // greyed out while its task is done.
 func todoRow(theme ui.Theme, row navigationRow) taskRow {
 	t := row.todo
-	mark, markStyle := priorityMark(theme, t.Priority), theme.MutedStyle
-	if t.Priority != store.PriorityNone {
-		markStyle = priorityStyle(theme, t.Priority)
-	}
 	suffix := ""
 	if strings.TrimSpace(t.Details) != "" {
 		suffix = theme.Icon(ui.IconDetails)
 	}
-	return taskRow{indent: rowIndent(t.Subtask), mark: mark, markStyle: markStyle, text: t.Text, suffix: suffix, done: t.Done, muted: row.parentDone}
+	return taskRow{
+		indent: rowIndent(t.Subtask), mark: priorityMark(theme, t.Priority), markStyle: priorityStyle(theme, t.Priority),
+		text: t.Text, suffix: suffix, done: t.Done, muted: row.parentDone,
+	}
 }
 
 // rowIndent is the indent of a subtask's row under its task's.
@@ -552,29 +551,37 @@ type taskRow struct {
 	muted     bool // greyed out as a done task is, but keeping its mark
 }
 
-// Render draws the row in width cells. A done task shows a check mark and
-// muted text instead of its mark.
-func (r taskRow) Render(theme ui.Theme, width int, selected bool) string {
-	mark, markStyle := r.mark, r.markStyle
-	textStyle := theme.Fg(ui.RoleStrong)
-	switch {
-	case r.done:
-		mark, markStyle, textStyle = theme.Icon(ui.IconDone), theme.MutedStyle, theme.MutedStyle
-	case r.muted:
+// lead is the start of the row, its indent and mark with a space after, drawn
+// in its style, and the style for the text that follows. A done task shows a
+// check mark and muted text instead of its mark.
+func (r taskRow) lead(theme ui.Theme, selected bool) (mark string, textStyle lipgloss.Style) {
+	mark, markStyle, textStyle := r.mark, r.markStyle, theme.Fg(ui.RoleStrong)
+	if r.done {
+		mark = theme.Icon(ui.IconDone)
+	}
+	grey := r.done || r.muted
+	if grey {
 		markStyle, textStyle = theme.MutedStyle, theme.MutedStyle
 	}
+	if selected {
+		markStyle, textStyle = theme.Selected(markStyle), theme.Selected(textStyle)
+		if grey {
+			textStyle = theme.SelectedDoneStyle
+		}
+	}
 	mark = strings.Repeat(" ", r.indent) + mark + strings.Repeat(" ", max(0, r.markWidth-ansi.StringWidth(mark))+1)
+	return markStyle.Render(mark), textStyle
+}
+
+// Render draws the row in width cells.
+func (r taskRow) Render(theme ui.Theme, width int, selected bool) string {
+	mark, textStyle := r.lead(theme, selected)
 	reserved := ansi.StringWidth(mark)
 	if r.suffix != "" {
 		reserved += ansi.StringWidth(r.suffix) + 2
 	}
 	suffixStyle, fillStyle := theme.MutedStyle, lipgloss.NewStyle()
 	if selected {
-		markStyle = theme.Selected(markStyle)
-		textStyle = theme.Selected(textStyle)
-		if r.done || r.muted {
-			textStyle = theme.SelectedDoneStyle
-		}
 		suffixStyle, fillStyle = theme.SelectedDoneStyle, theme.SelectedStyle
 	}
 	title := ansi.Truncate(theme.Inline(r.text, textStyle), max(0, width-reserved), "…")
@@ -582,22 +589,14 @@ func (r taskRow) Render(theme ui.Theme, width int, selected bool) string {
 	if selected || r.suffix != "" {
 		fill = strings.Repeat(" ", max(0, width-ansi.StringWidth(mark)-ansi.StringWidth(title)-ansi.StringWidth(r.suffix)))
 	}
-	return markStyle.Render(mark) + title + fillStyle.Render(fill) + suffixStyle.Render(r.suffix)
+	return mark + title + fillStyle.Render(fill) + suffixStyle.Render(r.suffix)
 }
 
 func (m *model) renderDetailPane(width, height int) string {
-	innerWidth := max(1, width-4)
+	innerWidth := ui.ContentWidth(width)
 	lines := m.detailLines(innerWidth)
 	maxLines := m.panelContentHeight(height)
-	start := min(m.detailScroll, max(0, len(lines)-maxLines))
-	lines = lines[start:min(len(lines), start+maxLines)]
-	for len(lines) < maxLines {
-		lines = append(lines, "")
-	}
-	for i, line := range lines {
-		lines[i] = ansi.Truncate(line, innerWidth, "…")
-	}
-	return m.renderPanel(width, height, lines)
+	return m.renderPanel(width, height, ui.Page(lines, m.detailScroll, innerWidth, maxLines))
 }
 
 // detailLines is everything the detail pane shows, wrapped to width, before
@@ -611,7 +610,7 @@ func (m *model) detailLines(width int) []string {
 // current size: its last line at the bottom of the panel.
 func (m *model) detailBottom() int {
 	width, height := m.bodySize()
-	return max(0, len(m.detailLines(max(1, width-4)))-m.panelContentHeight(height))
+	return ui.PageBottom(len(m.detailLines(ui.ContentWidth(width))), m.panelContentHeight(height))
 }
 
 // taskDetails is the selected task's title in a Task section, then its

@@ -195,13 +195,8 @@ func (m *Model) detailsKey(msg tea.KeyPressMsg) tea.Cmd {
 	return nil
 }
 
-// scrollDetails moves the detail page delta lines, stopping at its top and
-// bottom, so scrolling back the other way moves it straight away. The scroll
-// is brought within the bottom first, as resizing the panel or a rescan can
-// move the bottom above it.
 func (m *Model) scrollDetails(delta int) {
-	bottom := m.detailsBottom()
-	m.scroll = max(0, min(min(m.scroll, bottom)+delta, bottom))
+	m.scroll = ui.Scroll(m.scroll, delta, m.detailsBottom())
 }
 
 // Top goes up a level, as pressing the tab's key again does: from the

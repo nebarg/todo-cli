@@ -28,7 +28,7 @@ func selectTask(t *testing.T, m *model, text string) {
 // deleteDialog is the open delete confirmation as plain text on one line.
 func deleteDialog(t *testing.T, m *model) string {
 	t.Helper()
-	dialog := ansi.Strip(opened[*deleteConfirmation](t, m).render(m.theme))
+	dialog := ansi.Strip(confirmation(t, m).view(m.theme, 0, 0))
 	return strings.Join(strings.Fields(strings.ReplaceAll(dialog, "│", " ")), " ")
 }
 
@@ -113,7 +113,7 @@ func TestDeleteOnlyOnY(t *testing.T) {
 			m, path := clearModel(t)
 			selectTask(t, m, "Loose open")
 			m = press(press(m, "backspace"), key)
-			if isOpen[*deleteConfirmation](m) || readFile(t, path) != clearContent || m.lastRemoval != nil {
+			if isOpen[*removalConfirmation](m) || readFile(t, path) != clearContent || m.lastRemoval != nil {
 				t.Fatalf("%s did not cancel cleanly", key)
 			}
 		})
@@ -193,7 +193,7 @@ func TestDeleteRefusesWhatItCannotDelete(t *testing.T) {
 	} {
 		t.Run(item.name, func(t *testing.T) {
 			m := press(item.setup(t), "backspace")
-			if isOpen[*deleteConfirmation](m) || m.status != item.status {
+			if isOpen[*removalConfirmation](m) || m.status != item.status {
 				t.Fatalf("status = %q, want %q", m.status, item.status)
 			}
 		})
@@ -231,7 +231,7 @@ func TestDeleteRemovesACategoryAndAllItsTasks(t *testing.T) {
 		t.Fatalf("category row footer = %q", hints)
 	}
 	m = press(m, "backspace")
-	dialog := strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(opened[*deleteConfirmation](t, m).render(m.theme)), "│", " ")), " ")
+	dialog := strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(confirmation(t, m).view(m.theme, 0, 0)), "│", " ")), " ")
 	for _, want := range []string{`Delete the "auth" category and its 2 tasks?`, "1 open, 1 done"} {
 		if !strings.Contains(dialog, want) {
 			t.Errorf("dialog lacks %q: %s", want, dialog)
@@ -254,7 +254,7 @@ func TestDeleteRemovesABranchAndAllItsTasks(t *testing.T) {
 	m, path := missingBranchModel(t)
 	selectGroup(t, m, rowBranch, "feature/live")
 	m = press(m, "backspace")
-	dialog := strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(opened[*deleteConfirmation](t, m).render(m.theme)), "│", " ")), " ")
+	dialog := strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(confirmation(t, m).view(m.theme, 0, 0)), "│", " ")), " ")
 	for _, want := range []string{`Delete the "feature/live" branch and its 2 tasks?`, "1 open, 1 done"} {
 		if !strings.Contains(dialog, want) {
 			t.Errorf("dialog lacks %q: %s", want, dialog)

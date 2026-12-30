@@ -63,7 +63,7 @@ func (m *Model) status(theme ui.Theme) string {
 }
 
 func (m *Model) listView() string {
-	innerWidth := max(1, m.width-4)
+	innerWidth := ui.ContentWidth(m.width)
 	rows := m.rows()
 	status := m.status(m.theme)
 	var lines []string
@@ -162,23 +162,14 @@ func truncatePath(value string, width int) string {
 
 func (m *Model) detailsView() string {
 	lines, maxLines := m.detailsPage()
-	start := min(m.scroll, max(0, len(lines)-maxLines))
-	lines = lines[start:min(len(lines), start+maxLines)]
-	for len(lines) < maxLines {
-		lines = append(lines, "")
-	}
-	innerWidth := max(1, m.width-4)
-	for i, line := range lines {
-		lines[i] = ansi.Truncate(line, innerWidth, "…")
-	}
-	return m.theme.Panel(m.width, m.height, lines, m.status(m.theme))
+	return m.theme.Panel(m.width, m.height, ui.Page(lines, m.scroll, ui.ContentWidth(m.width), maxLines), m.status(m.theme))
 }
 
 // detailsPage is everything the detail page shows, wrapped to the panel's
 // width but not yet cut to its height, and how many lines the panel has room
 // for.
 func (m *Model) detailsPage() (lines []string, maxLines int) {
-	innerWidth := max(1, m.width-4)
+	innerWidth := ui.ContentWidth(m.width)
 	maxLines = ui.ContentHeight(m.height, m.status(m.theme))
 	lines = []string{m.theme.Breadcrumb(m.breadcrumb(), "", innerWidth), ""}
 	lines = append(lines, m.detailLines(m.theme, innerWidth, maxLines-len(lines))...)
@@ -189,7 +180,7 @@ func (m *Model) detailsPage() (lines []string, maxLines int) {
 // its last line at the bottom of the panel.
 func (m *Model) detailsBottom() int {
 	lines, maxLines := m.detailsPage()
-	return max(0, len(lines)-maxLines)
+	return ui.PageBottom(len(lines), maxLines)
 }
 
 // detailLines shows a TODO's text, then as much of the file around it as

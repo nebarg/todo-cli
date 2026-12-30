@@ -199,3 +199,19 @@ func TestAddInAllTasksOpenedFromDetailsAddsATaskNotASubtask(t *testing.T) {
 		t.Fatalf("a opened a form of mode %d, want %d to add a task", f.mode, modalAddGeneral)
 	}
 }
+
+func TestAllTasksGreysOutDoneRowsAsGeneralDoes(t *testing.T) {
+	m, _ := modelWithTasks(t, "- [x] Shipped\n  - [ ] Left open\n")
+	for i, text := range []string{"Shipped", "Left open"} {
+		want := m.theme.SelectedDoneStyle.Render(text)
+		m.all, m.general.cursor = nil, i
+		if view := m.View().Content; !strings.Contains(view, want) {
+			t.Fatalf("General does not grey out the selected %q: %q", text, view)
+		}
+		m.openAllTasks()
+		m.all.cursor = i
+		if view := m.View().Content; !strings.Contains(view, want) {
+			t.Errorf("All tasks does not grey out the selected %q: %q", text, view)
+		}
+	}
+}

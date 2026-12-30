@@ -114,9 +114,9 @@ func TestKeys(t *testing.T) {
 	if err := os.Remove(m.dir); err != nil {
 		t.Fatal(err)
 	}
-	_, statErr := os.Stat(m.dir)
+	_, readErr := os.ReadDir(m.dir)
 	m.Update(cmd())
-	if want := "Scan failed: " + statErr.Error(); m.status != want {
+	if want := "Scan failed: " + readErr.Error(); m.status != want {
 		t.Fatalf("status = %q, want %q", m.status, want)
 	}
 	if _, cmd := m.Update(editor.ClosedMsg{Err: fmt.Errorf("exit status 1")}); cmd == nil || m.status != "exit status 1" || !m.files.Loading() {
@@ -126,6 +126,15 @@ func TestKeys(t *testing.T) {
 	m.Update(keyPress("right"))
 	if !strings.Contains(ansi.Strip(m.View().Content), "Files › @boundary") {
 		t.Fatalf("right did not reach the browser:\n%s", ansi.Strip(m.View().Content))
+	}
+}
+
+func TestEditorErrorOutlastsTheRescan(t *testing.T) {
+	m := scannedModel(t)
+	_, rescan := m.Update(editor.ClosedMsg{Err: fmt.Errorf("exit status 1")})
+	m.Update(rescan())
+	if m.files.Loading() || m.status != "exit status 1" {
+		t.Fatalf("status after the rescan = %q, want the editor's error", m.status)
 	}
 }
 

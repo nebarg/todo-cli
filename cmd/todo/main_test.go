@@ -160,6 +160,28 @@ func TestAddUsesAnExistingTODOmd(t *testing.T) {
 	}
 }
 
+// Where Git fails, the repository's root and branches aren't known, so nothing
+// is written rather than starting a second todo.md in the working directory.
+func TestGitFailureStopsTheCommand(t *testing.T) {
+	root := t.TempDir()
+	projecttest.Repo(t, root, "main")
+	projecttest.BreakRepo(t, root)
+	sub := filepath.Join(root, "sub")
+	if err := os.Mkdir(sub, 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(sub)
+	for _, args := range []string{"Fix the bug", "-b . Fix the bug", "--clear-done", "--clear-missing", ""} {
+		var out, errOut strings.Builder
+		if status := run(strings.Fields(args), &out, &errOut); status != 1 || out.Len() > 0 || !strings.Contains(errOut.String(), "bad config") {
+			t.Errorf("todo %s = %d, %q, %q; want Git's own message", args, status, out.String(), errOut.String())
+		}
+	}
+	if entries, err := os.ReadDir(sub); err != nil || len(entries) != 0 {
+		t.Fatalf("the directory holds %v, %v; want nothing", entries, err)
+	}
+}
+
 func TestScanFlagsAreGone(t *testing.T) {
 	for _, flag := range []string{"--scan", "--all-files"} {
 		var o options
@@ -190,6 +212,7 @@ func TestRun(t *testing.T) {
 		{"-f " + path + " -e /", "", "--exclude needs a directory name or path\n", 2},
 		{"-f " + path + " --clear-missing", "", "--clear-missing needs a Git repository to check branches against\n", 1},
 		{"-f " + path + " -b . Fix", "", "no current Git branch\n", 1},
+		{"-f " + path + " -p urgent Fix", "", "priority must be h, high, m, medium, l, or low\n", 2},
 	} {
 		t.Run(c.args, func(t *testing.T) {
 			var out, errOut strings.Builder
